@@ -8,12 +8,13 @@ BASE = dict(
     ambient=.62, key=.50, key_dir=(-.35, .55, .76), wrap=.35, ao=.62, ao_gamma=1.15, tint=(0, 0, 0),
     spec=.10, gloss=30, coat=0., rim=0., rim_color=(1, 1, 1), rim_power=3., soft_shadow=0., sss=0.,
     sulc=.22, outline=.0, outline_color='#262626', border=.5, border_color='#FFFFFF', border_alpha=.85, glow=0., shell=None,
-    contrast=1., saturation=1., ground=0., relief=0., lines=False, filmic=0.)
+    contrast=1., saturation=1., ground=0., relief=0., lines=False, filmic=0., unlit=False, shading=1.,
+    data_sulc=.25, smooth_spec=.25, smooth_ao=.35)
 
 STYLES = {
     # clean publication default: soft light, faithful colours
-    'studio': dict(),
-    'matte': dict(spec=0., key=.38, ambient=.72, ao=.45, border_color='#FFFFFF'),
+    'studio': dict(ao=.52, shading=.8),
+    'matte': dict(spec=0., key=.38, ambient=.72, ao=.42, shading=.7, border_color='#FFFFFF'),
     # Cycles-like: large area light with real soft shadows, subsurface falloff, clear coat, ground shadow
     'blender': dict(background='#F3F2F0', ambient=.44, key=.78, key_dir=(-.50, .62, .60), wrap=.18, ao=.92, ao_gamma=1.35, spec=.16, gloss=18,
                     coat=.34, soft_shadow=.62, sss=.55, rim=.22, rim_color=(.86, .93, 1), rim_power=2.6, ground=.42, filmic=.5, border_color='#FFFFFF',
@@ -27,7 +28,7 @@ STYLES = {
     'midnight': dict(background='#0E1116', ink='#E4E7EB', surface='#3A3F47', nan='#343941', wall='#2A2E35', ambient=.56, key=.52, spec=.18, rim=.30,
                      rim_color=(.75, .85, 1), ao=.8, border_color='#0E1116', border_alpha=.8),
     # vector styles: every region is one editable path
-    'flat': dict(vector=True, border=.35, border_color='#FFFFFF', border_alpha=1, outline=.5, relief=.16),
+    'flat': dict(vector=True, border=.35, border_color='#FFFFFF', border_alpha=1, outline=.5, relief=.10),
     'ink': dict(vector=True, surface='#FFFFFF', nan='#FFFFFF', wall='#FFFFFF', border=.45, border_color='#262626', border_alpha=1, outline=.8, relief=.9, lines=True),
     'blueprint': dict(vector=True, background='#0B2A4A', ink='#DCEBFA', surface='#0F355C', nan='#0F355C', wall='#0D2F52', border=.35, border_color='#A9D3FA',
                       border_alpha=.95, outline=.7, outline_color='#EAF5FF', relief=.6, lines=True),
@@ -58,6 +59,7 @@ def shade(rgb, N, ao, st, shadow=None, emissive=None):
     The light is normalised so that a surface facing the viewer with an open sky
     keeps exactly its colour-map colour; relief comes from departures from that.
     """
+    if st['unlit']: return np.asarray(rgb, float)      # colour-map colours, no light at all
     k = np.asarray(st['key_dir'], float); k = k / np.linalg.norm(k)
     z = np.clip(N[:, 2], 0, 1); w = st['wrap']
     dif = lambda nk: np.clip((nk + w) / (1 + w), 0, None)
@@ -75,7 +77,8 @@ def shade(rgb, N, ao, st, shadow=None, emissive=None):
         c = base * light[:, None] + t * base * np.array([.36, .30, .28])
     else: c = base * light[:, None]
     H = k + [0, 0, 1]; H = H / np.linalg.norm(H); nh = np.clip(N @ H, 0, 1)
-    c = c + (st['spec'] * nh ** st['gloss'] * a * (sh if shadow is not None else 1))[:, None]
+    # tint the broad highlight with the surface colour, so blue never turns purple
+    hl = (st['spec'] * nh ** st['gloss'] * a * (sh if shadow is not None else 1))[:, None]; c = c + hl * (.25 + 1.5 * base)
     if st['coat']:       # clear coat: sharp highlight plus a softbox reflection
         F = .04 + .96 * (1 - z) ** 5; R = 2 * z[:, None] * N - [0, 0, 1]
         box = np.clip((R[:, 1] - .45) / .4, 0, 1) * np.clip(1 - np.abs(R[:, 0] + .1) / .9, 0, 1)
@@ -85,4 +88,5 @@ def shade(rgb, N, ao, st, shadow=None, emissive=None):
     if emissive is not None: c = c + emissive
     if st['filmic']:     # soft shoulder: highlights roll off instead of clipping
         f = np.where(c > .7, .7 + .3 * (1 - np.exp(-(c - .7) / .3)), c); c = (1 - st['filmic']) * c + st['filmic'] * f
-    return lin2srgb(c)
+    c = lin2srgb(c); w = st['shading']
+    return c if w == 1 else (1 - w) * np.asarray(rgb, float) + w * c

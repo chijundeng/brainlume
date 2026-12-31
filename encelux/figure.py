@@ -8,13 +8,12 @@ from pathlib import Path
 
 import matplotlib as mpl
 import numpy as np
-from matplotlib import colormaps
 from matplotlib.colors import Colormap, ListedColormap, Normalize, TwoSlopeNorm, to_rgb, to_rgba
 from matplotlib.figure import Figure
 from matplotlib.patches import PathPatch
 from scipy import ndimage as ndi
 
-from . import palettes  # noqa: F401  (registers colour maps)
+from . import palettes
 from .atlases import Atlas, load_atlas
 from .mapping import _load_img, _sample, _space, M305_152, surface_to_surface, volume_to_surface
 from .render import Part, project, shade_tile, vector_tile
@@ -87,7 +86,7 @@ def pick_cmap(cmap, x, symmetric):
     if isinstance(cmap, (list, tuple)):
         from matplotlib.colors import LinearSegmentedColormap
         return LinearSegmentedColormap.from_list('custom', cmap)
-    return colormaps[cmap]
+    return palettes.get_cmap(cmap)
 
 
 class BrainFigure:
@@ -418,7 +417,7 @@ def _cbar(on, location, label, norm, cmap, ticks, ticklabels, digits, length, th
 
 def plot_brain(values=None, atlas='dk', *, mesh='fsaverage', surface=None, inflate=0., style='studio', style_kw=None, layout='grid', hemi=None, hemi_order='LR',
                cmap=None, vmin=None, vmax=None, center=None, symmetric=False, robust=False, norm=None, threshold=None, colors=None,
-               boundaries=True, boundary_width=None, boundary_color=None, boundary_alpha=None, opacity=1., nan_color=None, wall_color=None, sulcal_shading=None,
+               boundaries=True, boundary_width=None, boundary_color=None, boundary_alpha=None, opacity=1., nan_color=None, wall_color=None, sulcal_shading=None, shading=None,
                pvalues=None, significant=None, alpha_level=.05, sig_style='outline', region_labels=None, subcortex='auto',
                colorbar=True, cbar_label=None, cbar_location='right', cbar_ticks=None, cbar_ticklabels=None, cbar_digits=None, cbar_length=.5, cbar_thickness=1.6,
                title=None, hemi_labels=False, view_labels=False, width_mm=89., height_mm=None, gap_mm=1.5, row_gap_mm=1.5, margin_mm=1.5, zoom=1., hemi_gap=None,
@@ -436,6 +435,8 @@ def plot_brain(values=None, atlas='dk', *, mesh='fsaverage', surface=None, infla
     mesh, surface, inflate
         ``fsaverage | fsaverage6 | fsaverage5 | fslr32k | unc-<months>`` or ``(lh_file, rh_file)``;
         ``white | mid | pial | semi | inflated | very_inflated | sphere | flat``; ``inflate`` 0-1 blends to inflated.
+    shading
+        0 = exact colour-map colours, 1 = full lighting of the style.
     style
         ``studio | matte | blender | glass | holo | midnight`` (rendered) or ``flat | ink | blueprint`` (true vector paths).
         ``style_kw`` overrides any lighting number, e.g. ``dict(rim=.4, ao=.8, key_dir=(-.5, .6, .6))``.
@@ -447,7 +448,7 @@ def plot_brain(values=None, atlas='dk', *, mesh='fsaverage', surface=None, infla
     width_mm, dpi
         final physical size and resolution; each view is rendered at exactly that pixel size.
     """
-    st = get_style(style, **(style_kw or {}))
+    st = get_style(style, **{**({} if shading is None else {'shading': shading}), **(style_kw or {})})
     for k, v in dict(border_color=boundary_color, border_alpha=boundary_alpha, nan=nan_color, wall=wall_color, background=background).items():
         if v is not None: st[k] = v
     if surface is None: surface = 'semi' if st['vector'] and not st['lines'] and str(mesh).startswith('fsaverage') else 'pial'
@@ -481,6 +482,9 @@ def plot_brain(values=None, atlas='dk', *, mesh='fsaverage', surface=None, infla
     if hemi in ('L', 'R'): parts = {hemi: parts[hemi]}
     bw = 0. if not boundaries or A is None else boundary_width
     if st['vector'] and vert is not None: raise ValueError(f'style {st["name"]!r} draws one path per region; use a rendered style (e.g. "matte") for vertex or volume data')
+    if S.kind.split('+')[0] in ('inflated', 'very_inflated', 'sphere', 'semi', 'flat'):      # no gyri to model: strong light would only distort colours
+        for k, m in (('ao', 'smooth_ao'), ('spec', 'smooth_spec')):
+            if k not in (style_kw or {}): st[k] *= st[m]
     tiles, draw, titles = _render(parts, L, st, lut=lut, cmap_fn=fn, atlas=A, values=reg, sig=sig, sig_style=sig_style, border_w=bw, opacity=opacity, ss=supersample, detail=detail,
                                   region_labels=region_labels, sulc=None if sulcal_shading is None else sulcal_shading / max(st['sulc'], 1e-9), flat=flat)
     if sulcal_shading is None and S.kind.split('+')[0] in ('inflated', 'very_inflated', 'flat', 'sphere', 'semi'): st['sulc'] = {'semi': .3}.get(S.kind, .5)

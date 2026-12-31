@@ -169,3 +169,31 @@ def test_files(tmp_path):
     f = bl.plot_brain(np.arange(68.), 'dk', dpi=100, layout='lateral')
     for e in ('png', 'svg', 'pdf', 'tif', 'jpg', 'html'): assert f.save(tmp_path / f'a.{e}').stat().st_size > 3000
     assert len(open(tmp_path / 'a_data.csv', encoding='utf-8-sig').readlines()) == 69
+
+
+@pytest.mark.parametrize('atlas', ['dk', 'schaefer400', 'hcpmmp', 'brainnetome'])
+@pytest.mark.parametrize('style,kw', [('flat', dict(relief=0., outline=0.)), ('studio', dict(shading=0.))])
+def test_values_read_back_from_a_saved_png(tmp_path, atlas, style, kw):
+    """Give every region a colour that encodes its number, save, and decode the file at known vertices."""
+    from matplotlib.colors import ListedColormap
+    from PIL import Image
+    a = bl.load_atlas(atlas); n = len(a); k = np.arange(1, n + 1); cm = ListedColormap(np.c_[(k % 16 * 16 + 8) / 255, (k // 16 % 16 * 16 + 8) / 255, (k // 256 * 16 + 8) / 255], name='code')
+    f = bl.plot_brain(k.astype(float), a, style=style, style_kw=kw, surface='inflated', cmap=cm, vmin=.5, vmax=n + .5, boundaries=False, colorbar=False, subcortex=False, layout='full', width_mm=179, dpi=250)
+    f.save(tmp_path / 'a.png', save_data=False); q = (np.asarray(Image.open(tmp_path / 'a.png').convert('RGB')).astype(int) - 8) / 16; r = np.rint(q); im = np.where((np.abs(q - r) < .13).all(-1), r @ [1, 16, 256], -1); good = m = 0; seen = set()
+    for t in f.tiles:
+        X, Y, W, H = t.extra['box']
+        for p in t.parts:
+            P = p.v @ t.M.T; lab = {'L': a.lh, 'R': a.rh}[p.tag]; vis = (p.n @ t.M.T)[:, 2] > .3
+            px, py = ((P[:, 0] - t.lo[0]) / t.size_mm[0] * W).astype(int), ((t.hi[1] - P[:, 1]) / t.size_mm[1] * H).astype(int); z = np.full((H // 4 + 1, W // 4 + 1), -1e9); np.maximum.at(z, (py // 4, px // 4), P[:, 2])
+            for i in np.flatnonzero(vis & (lab > 0) & (P[:, 2] > z[py // 4, px // 4] - 1))[::5]:
+                w = im[Y + py[i] - 1:Y + py[i] + 2, X + px[i] - 1:X + px[i] + 2]
+                if w.min() == w.max() > 0: m += 1; ok = w[0, 0] == lab[i]; good += ok; seen.add(lab[i])
+    assert m > 5000 and good / m > .999 and len(seen) > .95 * a.is_cortex.sum()
+
+
+def test_seaborn_names_work():
+    from encelux.palettes import get_cmap, viewer_maps
+    for n in ('rocket', 'mako_r', 'flare', 'crest', 'icefire', 'vlag', 'RdBu_r', 'tab10'): assert get_cmap(n).N > 0
+    from matplotlib import colormaps
+    names = {k for v in viewer_maps().values() for k in v}; miss = {n for n in colormaps if not n.endswith('_r')} - names
+    assert miss <= {'grey', 'gist_grey', 'gist_yerg', 'Grays'}

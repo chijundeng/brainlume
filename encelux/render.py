@@ -125,9 +125,10 @@ def shade_tile(t: Tile, px_per_mm, st, cmap_fn, lut, border_w, ss=2, sulc=None, 
             x = pixel_values(g, p.scalar); has = np.isfinite(x); col[has] = cmap_fn(x[has]); col[~has] = lut[0]
         a = col[:, 3].copy(); wall = g.interp(p.wall.astype(float)) > .5
         blank = (~has) | (col[:, 3] <= 0); base = np.where(blank[:, None], np.where(wall[:, None], to_rgb(st['wall']), to_rgb(st['nan'])), col[:, :3])
-        if p.sulc is not None and st['sulc']:
-            q = 1 / (1 + np.exp(-g.interp(p.sulc) / (np.nanstd(p.sulc) * .22 + 1e-9))); k = st['sulc'] * (1 if sulc is None else sulc); ao = ao * (1 - .55 * k * q)
-            base = base * (1 - k * .62 * q[:, None])
+        if p.sulc is not None and st['sulc'] and not st['unlit']:
+            # the folding pattern is drawn at full strength on bare cortex and faintly under data, where it would change the colours
+            q = np.where(blank, 1, st['data_sulc']) / (1 + np.exp(-g.interp(p.sulc) / (np.nanstd(p.sulc) * .22 + 1e-9))); k = st['sulc'] * (1 if sulc is None else sulc) * np.where(blank, 1, st['shading']); ao = ao * (1 - .55 * k * q)
+            base = base * (1 - k * .62 * q)[:, None]
         em = None
         if st['glow']: em = srgb2lin(base) * (has & ~blank)[:, None] * .16 * st['glow']
         rgb = shade(base, N, ao, st, None if sh is None else g.interp(sh), em)

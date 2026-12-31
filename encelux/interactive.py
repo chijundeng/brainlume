@@ -8,16 +8,14 @@ import json
 from pathlib import Path
 
 import numpy as np
-from matplotlib import colormaps
 from matplotlib.colors import to_hex, to_rgb
 
 from .atlases import load_atlas
 from .figure import _is_volume, _npz, _prep, _vertex_dict, make_norm, pick_cmap, sub_parts
 from .mapping import volume_to_surface
+from .palettes import table, viewer_maps
 from .raster import corner_weights
 from .surfaces import fsaverage_arrays, load_surface
-
-CMAPS = ('lux_div', 'lux_seq', 'lux_ice', 'lux_teal', 'lux_neon', 'RdBu_r', 'coolwarm', 'viridis', 'magma', 'cividis')
 
 
 class BrainHTML:
@@ -41,10 +39,14 @@ def _mesh(hemi, states, f, lab, scalar=None, ghost=False):
 
 
 def _page(meshes, A, values, own, cols, NORM, CM, *, title, label, theme, extent, view, threshold, hemi, style, cm_name, borders=True):
-    hx = lambda c: [to_hex(c(i / 63)) for i in range(64)]; maps = {k: hx(colormaps[k]) for k in CMAPS}
-    if CM is not None and cm_name not in maps: maps = {cm_name: hx(CM), **maps}
+    maps = viewer_maps(); rev = False
+    if CM is not None:      # the map used in Python, looked up in the menu or added to it
+        t = table(CM); enc = lambda x: base64.b64encode(np.ascontiguousarray(x).tobytes()).decode(); base = cm_name[:-2] if cm_name.endswith('_r') else cm_name; known = next((v[base] for v in maps.values() if base in v), None)
+        if known is not None and known == enc(t): cm_name = base
+        elif known is not None and known == enc(t[::-1]): cm_name, rev = base, True
+        else: cm_name = f'{cm_name} (yours)'; maps = {'This figure': {cm_name: enc(t)}, **maps}
     c = getattr(NORM, 'vcenter', None)
-    D = dict(meshes=meshes, names=A.names if A is not None else [], values=None if values is None else [None if not np.isfinite(x) else float(x) for x in values], colors=[to_hex(q) for q in cols] if own else None, cmaps=maps, cmap=cm_name or 'lux_seq',
+    D = dict(meshes=meshes, names=A.names if A is not None else [], values=None if values is None else [None if not np.isfinite(x) else float(x) for x in values], colors=[to_hex(q) for q in cols] if own else None, cmaps=maps, cmap=cm_name or 'lux_seq', reverse=rev,
              vmin=float(NORM.vmin) if NORM is not None else 0., vmax=float(NORM.vmax) if NORM is not None else 1., center=c, title=title, label=label, theme=theme, extent=float(extent), view=view, threshold=threshold or 0, hemi=hemi, style=style, borders=borders)
     t = (Path(__file__).parent / 'viewer.html').read_text(encoding='utf-8')
     return BrainHTML(t.replace('__TITLE__', _html.escape(title or 'Brain map')).replace('__DATA__', json.dumps(D, separators=(',', ':')).replace('</', '<\\/')))

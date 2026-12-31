@@ -4,6 +4,8 @@ Brain surface and subcortex figures that are accurate first, then beautiful. One
 
 ![styles](docs/styles.png)
 
+`holo`, `midnight` and `blueprint` have a dark background by default and are shown here with `background='white'`, dark text and a light medial wall.
+
 ## Install
 
 ```bash
@@ -44,7 +46,7 @@ encelux plot values.csv fig.png fig.svg fig.html --atlas dk --style blender --sy
 | **NIfTI map on the inflated surface** | **Infant surfaces at 1, 12 and 72 months, true relative size** |
 | ![volume](docs/volume.png) | ![infant](docs/infant.png) |
 
-The interactive HTML page rotates, zooms, inflates, splits the hemispheres, rescales the colours and names the region under the cursor. It is one file and works offline.
+The interactive HTML page rotates, zooms, inflates, splits the hemispheres, switches between all matplotlib and seaborn colour maps (with a flip button), rescales the range, dims the lighting down to exact colours, and names the region under the cursor. It is one file and works offline.
 
 ![viewer](docs/viewer.png)
 
@@ -74,7 +76,7 @@ Your own: `Atlas.from_annot(lh, rh)`, `Atlas.from_volume('AAL3v1_1mm.nii.gz', na
 | `surface`, `inflate` | `white`, `mid`, `pial`, `semi`, `inflated`, `very_inflated`, `sphere`, `flat`; 0-1 blend |
 | `style`, `style_kw` | `studio`, `matte`, `blender`, `glass`, `holo`, `midnight` (rendered); `flat`, `ink`, `blueprint` (vector). `style_kw=dict(ao=.8, rim=.4, key_dir=(-.5, .6, .6), soft_shadow=.6, ground=0)` changes the lighting |
 | `layout` | `grid`, `row`, `column`, `lateral`, `medial`, `dorsal`, `ventral`, `full`, `all`, or `[['L-lateral', 'both-dorsal'], [('R', (60, 20))]]` with (azimuth, elevation) |
-| colour | `cmap`, `vmin`, `vmax`, `center`, `symmetric`, `robust`, `norm`, `threshold`, `colors`, `nan_color`, `wall_color` |
+| colour | `cmap`: any matplotlib or seaborn name (`vlag`, `rocket_r`, `RdBu_r`), a list of colours, or a seaborn code such as `'ch:s=.25'`; `vmin`, `vmax`, `center`, `symmetric`, `robust`, `norm`, `threshold`, `colors`, `shading` (0 = exact colours, 1 = full light), `nan_color`, `wall_color` |
 | borders | `boundaries`, `boundary_width` (pt), `boundary_color`, `boundary_alpha`; `opacity` for transparency |
 | significance | `pvalues` or `significant`, `alpha_level`, `sig_style='outline'`, `'star'`, `'fade'` or `'outline+star'` |
 | text | `title`, `region_labels`, `hemi_labels`, `view_labels`, `font_size`, `cbar_*` |
@@ -90,7 +92,8 @@ All views share one millimetre scale. `width_mm` is the printed width and each v
 - region borders are smoothed between vertices, but no vertex ever changes region
 - fsaverage carried to fs_LR 32k reproduces the published fs_LR surface to 0.06 mm. The registration sphere in CBIG's `20170508` folder is 1.6 mm off these surfaces and is not used
 - the HCP-MMP labels shipped inside the UNC infant files equal the fsaverage labels on every vertex, so any fsaverage atlas transfers directly
-- the HTML viewer names the same region as Python at the same screen position
+- values decoded from the pixels of a saved PNG equal the input value of the region at that place
+- the HTML viewer gives each value the same colour as matplotlib, and names the same region as Python at the same screen position
 
 The UNC check needs the imported atlas; the VTK and viewer checks need VTK and Chrome. They are skipped otherwise.
 
@@ -100,10 +103,11 @@ MNI152 volumes go through Registration Fusion (RF-ANTs) instead of a plain overl
 
 - Volume-to-surface projection of a group map is approximate at sulcal scale (the 83% above). For exact work, sample each subject's own surface and pass vertex data.
 - MNI152NLin2009cAsym volumes are treated as MNI152NLin6Asym; the two differ by a few millimetres in places.
-- Rendered styles add light and shadow, so read exact values from the colour bar or `_data.csv`. `flat` uses the exact colour-map colours apart from its sulcal shading; `style_kw=dict(relief=0)` removes that.
+- Rendered styles add light and shadow, which shifts colours slightly, most in deep regions such as the insula on the pial surface. Exact values are in `_data.csv`. For exact colour-map colours use `shading=0` (or any value up to 1) in a rendered style, or `style_kw=dict(relief=0)` in `flat`.
+- The insula and other buried cortex are mostly hidden on the pial surface. Use `surface='inflated'` to see them whole.
 - `unc_wang6`, `unc_wang17`: the files store colour codes, not region numbers. Regions are numbered by ascending code (`native_id` in the table), which is not the numbering in the manual's figure.
 - `par_Wang300` in the V1.11 VTK files holds about 18,500 distinct values, not 300 parcels, and is left out.
 
 ## Data and license
 
-The code is MIT licensed. The bundled atlases and surfaces keep their authors' terms and must be cited: see [DATA_SOURCES.md](DATA_SOURCES.md). `bl.list_atlases()` gives the reference for each atlas. The figures here show published ENIGMA case-control effect sizes for autism and schizophrenia and NeuroVault image 10426. The infant panel puts the same ENIGMA values on infant surfaces only to show the display; they are not infant results.
+The code is MIT licensed. The bundled atlases and surfaces keep their authors' terms and must be cited: see [DATA_SOURCES.md](DATA_SOURCES.md). `bl.list_atlases()` gives the reference for each atlas. The figures here show published ENIGMA case-control effect sizes for autism and NeuroVault image 10426. The infant panel puts the same ENIGMA values on infant surfaces only to show the display; they are not infant results.
