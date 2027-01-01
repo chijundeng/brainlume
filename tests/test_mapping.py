@@ -248,3 +248,17 @@ def test_schaefer_17_network_order(k):
     for a in (a7, a17):
         r, w = _resample_fslr(a), _to_fslr(a.name)
         for h in 'LR': m = (r[h] > 0) & (w[h] > 0); assert (r[h][m] == w[h][m]).mean() > .85
+
+
+def test_regions_mirror_each_other_and_leave_the_medial_wall_empty():
+    """A source file can carry a wrong name (the Brodmann file did): same-named regions must sit at mirrored places."""
+    from encelux.surfaces import fsaverage_arrays
+    D = fsaverage_arrays()
+    for n in ('dk', 'destrieux', 'hcpmmp', 'brainnetome', 'brodmann', 'yeo7', 'yeo17'):
+        a = bl.load_atlas(n); c = {}
+        for i, r in enumerate(a.table):
+            if r.get('structure', 'cortex') != 'cortex': continue
+            h = {'L': 'lh', 'R': 'rh'}[r['hemi']]; m = getattr(a, h) == i + 1; c[r['hemi'], r['label']] = D[f'{h}_white'][m].mean(0) * [1 if h == 'rh' else -1, 1, 1]
+            assert m.sum() < 5000 or (m & ~D[f'{h}_cortex']).sum() < .4 * m.sum(), (n, r['name'])
+        assert {k for h, k in c if h == 'L'} == {k for h, k in c if h == 'R'}
+        for (h, k), v in c.items(): assert np.linalg.norm(v - c['R', k]) < 25, (n, k)

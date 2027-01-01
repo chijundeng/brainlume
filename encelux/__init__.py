@@ -6,7 +6,7 @@ from .styles import STYLES
 from .surfaces import load_surface
 from .unc import import_unc
 
-__version__ = '0.1.2'
+__version__ = '0.1.3'
 __all__ = ['plot_brain', 'plot_subcortex', 'plot_interactive', 'plot_interactive_subcortex', 'plot_many', 'BrainFigure', 'Atlas', 'load_atlas', 'list_atlases', 'load_surface', 'import_unc',
            'parcellate', 'volume_to_surface', 'volume_labels_to_surface', 'surface_to_surface', 'STYLES', 'LAYOUTS']
 

@@ -105,11 +105,11 @@ def save_atlas(name, lab, table, **meta):
 SKIP = re.compile(r'^(unknown.*|corpuscallosum|\?\?\?|medial.?wall|freesurfer_defined_medial_wall|background.*|.*medial_wall.*)$', re.I)
 
 
-def from_annot(name, patt, clean=lambda s: s, network=None, **meta):
+def from_annot(name, patt, clean=lambda s: s, network=None, fix={}, **meta):
     """LH regions in colour-table order, then RH regions in colour-table order."""
     lab, table = {}, []
     for h in HEMI:
-        l, c, nm = read_annot(str(patt).format(h=h)); nm = [x.decode().strip() for x in nm]
+        l, c, nm = read_annot(str(patt).format(h=h)); nm = [fix.get((h, x.decode().strip()), x.decode().strip()) for x in nm]
         out = np.zeros(N, int)
         for i, s in enumerate(nm):
             if SKIP.match(s) or not (l == i).any(): continue
@@ -126,7 +126,9 @@ def atlases():
     dk = 'Desikan et al. 2006 NeuroImage 31:968-980'
     from_annot('dk', L / '{h}.aparc.annot', cite=dk, desc='Desikan-Killiany, 68 regions, FreeSurfer aparc order', native='par_FS')
     from_annot('destrieux', L / '{h}.aparc.a2009s.annot', cite='Destrieux et al. 2010 NeuroImage 53:1-15', desc='Destrieux aparc.a2009s, 148 regions', native='par_fs2009')
-    from_annot('brodmann', L / '{h}.PALS_B12_Brodmann.annot', clean=lambda s: s.replace('Brodmann.', 'BA'), cite='Van Essen 2005 NeuroImage 28:635-662', desc='Brodmann areas (PALS-B12)')
+    # rh.PALS_B12_Brodmann.annot calls the medial wall 'Brodmann.33' and area 33 'GUSTATORY': both have the colour and the
+    # mirrored position of the left 'MEDIAL.WALL' and 'Brodmann.33'
+    from_annot('brodmann', L / '{h}.PALS_B12_Brodmann.annot', fix={('rh', 'Brodmann.33'): 'MEDIAL.WALL', ('rh', 'GUSTATORY'): 'Brodmann.33'}, clean=lambda s: s.replace('Brodmann.', 'BA'), cite='Van Essen 2005 NeuroImage 28:635-662', desc='Brodmann areas (PALS-B12), 82 regions; two right-hemisphere names of the FreeSurfer file corrected')
     yeo = 'Yeo et al. 2011 J Neurophysiol 106:1125-1165'
     n7 = ['Visual', 'Somatomotor', 'Dorsal attention', 'Ventral attention', 'Limbic', 'Frontoparietal', 'Default']
     from_annot('yeo7', L / '{h}.Yeo2011_7Networks_N1000.annot', clean=lambda s: n7[int(s.split('_')[-1]) - 1], cite=yeo, desc='Yeo 7 networks per hemisphere (14 values)')

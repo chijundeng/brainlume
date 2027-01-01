@@ -120,6 +120,10 @@ MNI152 volumes go through Registration Fusion (RF-ANTs) instead of a plain overl
 
 ## Changes that can alter a figure
 
+**0.1.3**
+
+- `brodmann`: FreeSurfer's right-hemisphere file (`rh.PALS_B12_Brodmann.annot`) names the medial wall "Brodmann.33" and area 33 "GUSTATORY". encelux now corrects both: `R_BA33` is the cingulate region that mirrors `L_BA33`, and the right medial wall is empty. The atlas has 82 regions instead of 83. Figures that used `R_BA33` should be redrawn.
+
 **0.1.2**
 
 - Signed data drawn without a `cmap` now get a colour range centred on zero, so the middle colour means zero. Before, it was the middle of the range. `center` is also kept when all values lie on one side of it.
@@ -141,14 +145,14 @@ MNI152 volumes go through Registration Fusion (RF-ANTs) instead of a plain overl
 
 If you use encelux in your work, please cite the package and the version you used:
 
-> Deng, C. (2027). *encelux: visualization of regional, vertex-wise and volumetric brain data on the cortical surface and in subcortical structures* (Version 0.1.2) [Computer software]. Zenodo. https://doi.org/10.5281/zenodo.25864941
+> Deng, C. (2027). *encelux: visualization of regional, vertex-wise and volumetric brain data on the cortical surface and in subcortical structures* (Version 0.1.3) [Computer software]. Zenodo. https://doi.org/10.5281/zenodo.25864941
 
 ```bibtex
 @software{deng_encelux_2027,
   author  = {Deng, Chijun},
   title   = {encelux: visualization of regional, vertex-wise and volumetric brain data on the cortical surface and in subcortical structures},
   year    = {2027},
-  version = {0.1.2},
+  version = {0.1.3},
   publisher = {Zenodo},
   doi     = {10.5281/zenodo.25864941},
   url     = {https://github.com/chijundeng/encelux}
