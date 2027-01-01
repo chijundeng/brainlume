@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "encelux"
 version = "0.1.0"
-description = "Plot brain atlas values, vertex data and NIfTI maps on cortical and subcortical surfaces"
+description = "Visualizing regional, vertex-wise and volumetric (NIfTI) brain data on the cortical surface and in subcortical structures"
 readme = "README.md"
 requires-python = ">=3.9"
 license = { file = "LICENSE" }

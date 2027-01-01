@@ -1,4 +1,4 @@
-"""encelux: plot brain atlas values, vertex data and NIfTI maps on cortical and subcortical surfaces."""
+"""encelux: visualizing regional, vertex-wise and volumetric (NIfTI) brain data on the cortical surface and in subcortical structures."""
 from .atlases import Atlas, list_atlases, load_atlas
 from .figure import LAYOUTS, BrainFigure, plot_brain, plot_subcortex
 from .mapping import parcellate, surface_to_surface, volume_labels_to_surface, volume_to_surface
