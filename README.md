@@ -118,14 +118,14 @@ MNI152 volumes go through Registration Fusion (RF-ANTs) instead of a plain overl
 
 If you use encelux in your work, please cite the package and the version you used:
 
-> Deng, C. (2027). *encelux: visualization of regional, vertex-wise and volumetric brain data on the cortical surface and in subcortical structures* (Version 0.1.0) [Computer software]. https://github.com/chijundeng/encelux
+> Deng, C. (2027). *encelux: visualization of regional, vertex-wise and volumetric brain data on the cortical surface and in subcortical structures* (Version 0.1.1) [Computer software]. https://github.com/chijundeng/encelux
 
 ```bibtex
 @software{deng_encelux_2027,
   author  = {Deng, Chijun},
   title   = {encelux: visualization of regional, vertex-wise and volumetric brain data on the cortical surface and in subcortical structures},
   year    = {2027},
-  version = {0.1.0},
+  version = {0.1.1},
   url     = {https://github.com/chijundeng/encelux}
 }
 ```
@@ -173,4 +173,4 @@ The files came from FreeSurfer, [CBIG](https://github.com/ThomasYeoLab/CBIG), [C
 
 ## Data and license
 
-The code is MIT licensed. The bundled atlases and surfaces keep their authors' terms and must be cited: see [DATA_SOURCES.md](DATA_SOURCES.md). `bl.list_atlases()` gives the reference for each atlas. The figures here show published ENIGMA case-control effect sizes for autism and NeuroVault image 10426. The infant panel puts the same ENIGMA values on infant surfaces only to show the display; they are not infant results.
+The MIT licence covers the code only. The bundled atlases and surfaces keep their authors' terms and must be cited; some are non-commercial or share-alike. [DATA_SOURCES.md](DATA_SOURCES.md) lists the terms of each and [LICENSES](LICENSES) has the texts. `bl.list_atlases()` gives the reference for each atlas. The figures here show published ENIGMA case-control effect sizes for autism and NeuroVault image 10426. The infant panel puts the same ENIGMA values on infant surfaces only to show the display; they are not infant results.
