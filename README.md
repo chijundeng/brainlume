@@ -114,6 +114,24 @@ MNI152 volumes go through Registration Fusion (RF-ANTs) instead of a plain overl
 - `unc_wang6`, `unc_wang17`: the files store colour codes, not region numbers. Regions are numbered by ascending code (`native_id` in the table), which is not the numbering in the manual's figure.
 - `par_Wang300` in the V1.11 VTK files holds about 18,500 distinct values, not 300 parcels, and is left out.
 
+## Citation
+
+If you use encelux in your work, please cite the package and the version you used:
+
+> Deng, C. (2027). *encelux: visualization of regional, vertex-wise and volumetric brain data on the cortical surface and in subcortical structures* (Version 0.1.0) [Computer software]. https://github.com/chijundeng/encelux
+
+```bibtex
+@software{deng_encelux_2027,
+  author  = {Deng, Chijun},
+  title   = {encelux: visualization of regional, vertex-wise and volumetric brain data on the cortical surface and in subcortical structures},
+  year    = {2027},
+  version = {0.1.0},
+  url     = {https://github.com/chijundeng/encelux}
+}
+```
+
+Please also cite the atlases, surfaces and mapping methods behind your figure. They are listed below, and `bl.list_atlases()` prints the reference for each atlas.
+
 ## Acknowledgements
 
 encelux was inspired by these visualization packages, and we thank their authors. None of their code or drawings is included.
