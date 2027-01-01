@@ -225,7 +225,7 @@ def _colorbar(fig, cb, st, fs, W, H, margin, body, xl, fw, cbw, top):
     if cb['label']:
         if vert:
             r = cb['location'] == 'right'; X = (x + th + 1.6 + cb['text_mm']) if r else x - 1.5 - cb['text_mm'] - .8
-            fig.text(X / W, 1 - (y + L / 2) / H, cb['label'], rotation=270 if r else 90, ha='left' if r else 'right', va='center', fontsize=fs, color=st['ink'])
+            fig.text(X / W, 1 - (y + L / 2) / H, cb['label'], rotation=90, ha='left' if r else 'right', va='center', fontsize=fs, color=st['ink'])
         else:
             Y = y + th + 1.4 + fs / 72 / MM + .6 if cb['location'] == 'bottom' else y - .6
             fig.text((x + L / 2) / W, 1 - Y / H, cb['label'], ha='center', va='top' if cb['location'] == 'bottom' else 'bottom', fontsize=fs, color=st['ink'])

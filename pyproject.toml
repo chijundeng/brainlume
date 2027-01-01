@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "encelux"
 version = "0.1.0"
-description = "Accurate, publication-grade brain surface and subcortex figures: raster, vector and interactive"
+description = "Plot brain atlas values, vertex data and NIfTI maps on cortical and subcortical surfaces"
 readme = "README.md"
 requires-python = ">=3.9"
 license = { file = "LICENSE" }

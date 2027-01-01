@@ -1,6 +1,11 @@
 # encelux
 
-Brain surface and subcortex figures that are accurate first, then beautiful. One call takes region values, vertex values or a NIfTI map and gives print-size PNG/TIFF, editable SVG/PDF or an interactive HTML page.
+encelux is a Python package for plotting brain data on cortical surfaces and subcortical structures. It maps region values, vertex values or NIfTI volumes onto the adult fsaverage and fs_LR surfaces or the UNC infant surfaces (1 to 72 months), and draws them as static or interactive figures.
+
+- **Input:** one value per atlas region (vector, dict or pandas Series), vertex data, or an MNI152 volume
+- **Atlases:** Desikan-Killiany and its subdivisions, Destrieux, Schaefer, Yeo, HCP-MMP1, Brainnetome, Brodmann, and subcortical, thalamic and cerebellar atlases; or your own
+- **Styles:** six 3D-rendered and three vector styles, with any matplotlib or seaborn colour map
+- **Output:** PNG, TIFF, SVG and PDF at a set printed size and resolution, or a self-contained interactive HTML page; the plotted values are saved as CSV
 
 ![styles](docs/styles.png)
 
@@ -82,7 +87,7 @@ Your own: `Atlas.from_annot(lh, rh)`, `Atlas.from_volume('AAL3v1_1mm.nii.gz', na
 | text | `title`, `region_labels`, `hemi_labels`, `view_labels`, `font_size`, `cbar_*` |
 | size | `width_mm`, `height_mm`, `dpi`, `supersample`, `zoom`, gaps and margins |
 
-All views share one millimetre scale. `width_mm` is the printed width and each view is rendered at exactly `dpi`, so a small figure stays sharp.
+The left hemisphere is on the left in the dorsal and posterior views, and on the right in the ventral and anterior views, as seen by someone facing that side. All views share one millimetre scale. `width_mm` is the printed width and each view is rendered at exactly `dpi`, so a small figure stays sharp.
 
 ## How the mapping is checked
 
@@ -104,9 +109,49 @@ MNI152 volumes go through Registration Fusion (RF-ANTs) instead of a plain overl
 - Volume-to-surface projection of a group map is approximate at sulcal scale (the 83% above). For exact work, sample each subject's own surface and pass vertex data.
 - MNI152NLin2009cAsym volumes are treated as MNI152NLin6Asym; the two differ by a few millimetres in places.
 - Rendered styles add light and shadow, which shifts colours slightly, most in deep regions such as the insula on the pial surface. Exact values are in `_data.csv`. For exact colour-map colours use `shading=0` (or any value up to 1) in a rendered style, or `style_kw=dict(relief=0)` in `flat`.
-- The insula and other buried cortex are mostly hidden on the pial surface. Use `surface='inflated'` to see them whole.
+- Some cortex is hidden from any one side. The insula is buried on the pial surface (use `surface='inflated'`). In medial views, the entorhinal and parahippocampal cortex cover the middle of the fusiform gyrus, so it looks split although it is one region; `layout='full'` adds the ventral view, which shows it whole.
+- fsaverage is not left-right symmetric, and neither are its atlases: in `dk`, for example, the right entorhinal region is 14% smaller than the left and the right transverse temporal region 29% smaller. Figures keep these differences.
 - `unc_wang6`, `unc_wang17`: the files store colour codes, not region numbers. Regions are numbered by ascending code (`native_id` in the table), which is not the numbering in the manual's figure.
 - `par_Wang300` in the V1.11 VTK files holds about 18,500 distinct values, not 300 parcels, and is left out.
+
+## Acknowledgements
+
+encelux was inspired by these visualization packages, and we thank their authors. None of their code or drawings is included.
+
+- [netneurotools](https://github.com/netneurolab/netneurotools) (Network Neuroscience Lab)
+- [ENIGMA Toolbox](https://github.com/MICA-MNI/ENIGMA): Larivière et al. 2021, *Nature Methods* 18:698-700, [doi:10.1038/s41592-021-01186-4](https://doi.org/10.1038/s41592-021-01186-4)
+- [subcortex_visualization](https://github.com/anniegbryant/subcortex_visualization): Bryant 2026, *Aperture Neuro* 6, [doi:10.52294/001c.165884](https://doi.org/10.52294/001c.165884)
+- [Simple Brain Plot](https://github.com/dutchconnectomelab/Simple-Brain-Plot): Scholtens, de Lange & van den Heuvel 2021, Zenodo, [doi:10.5281/zenodo.5346593](https://doi.org/10.5281/zenodo.5346593)
+- [ggseg](https://github.com/ggsegverse/ggseg): Mowinckel & Vidal-Piñeiro 2020, *Advances in Methods and Practices in Psychological Science*, [doi:10.1177/2515245920928009](https://doi.org/10.1177/2515245920928009)
+
+We also thank everyone who made the surfaces, atlases and data openly available. Please cite the ones you use.
+
+| Resource | Reference |
+|---|---|
+| fsaverage and FreeSurfer | Fischl et al. 1999, *Human Brain Mapping* 8:272-284 |
+| fs_LR surfaces | Van Essen et al. 2012, *Cerebral Cortex* 22:2241-2262, [doi](https://doi.org/10.1093/cercor/bhr291) |
+| UNC 4D infant surfaces | Li et al. 2015, *Medical Image Analysis* 25:22-36, [doi](https://doi.org/10.1016/j.media.2015.04.005) |
+| UNC infant parcellations | Wang et al. 2019, *PNAS*, [doi](https://doi.org/10.1073/pnas.1821523116); surface-area parcellation, [doi](https://doi.org/10.1073/pnas.2121748119) |
+| MNI152 to fsaverage mapping | Wu et al. 2018, *Human Brain Mapping* 39:3793-3808 |
+| Desikan-Killiany | Desikan et al. 2006, *NeuroImage* 31:968-980, [doi](https://doi.org/10.1016/j.neuroimage.2006.01.021) |
+| DK-308 | Romero-Garcia et al. 2012, *NeuroImage* 59:3522-3532, [doi](https://doi.org/10.1016/j.neuroimage.2011.10.086) |
+| Lausanne | Cammoun et al. 2012, *Journal of Neuroscience Methods* 203:386-397, [doi](https://doi.org/10.1016/j.jneumeth.2011.09.031) |
+| Destrieux | Destrieux et al. 2010, *NeuroImage* 53:1-15, [doi](https://doi.org/10.1016/j.neuroimage.2010.06.010) |
+| Yeo networks | Yeo et al. 2011, *Journal of Neurophysiology* 106:1125-1165, [doi](https://doi.org/10.1152/jn.00338.2011) |
+| Schaefer | Schaefer et al. 2018, *Cerebral Cortex* 28:3095-3114 |
+| HCP-MMP1 | Glasser et al. 2016, *Nature* 536:171-178 |
+| Brainnetome | Fan et al. 2016, *Cerebral Cortex* 26:3508-3526, [doi](https://doi.org/10.1093/cercor/bhw157) |
+| Brodmann (PALS-B12) | Van Essen 2005, *NeuroImage* 28:635-662, [doi](https://doi.org/10.1016/j.neuroimage.2005.06.058) |
+| aseg | Fischl et al. 2002, *Neuron* 33:341-355 |
+| Melbourne Subcortex Atlas (`tian_s1` to `tian_s4`) | Tian et al. 2020, *Nature Neuroscience* 23:1421-1432, [doi](https://doi.org/10.1038/s41593-020-00711-6) |
+| CIT168 | Pauli et al. 2018, *Scientific Data* 5:180063, [link](https://www.nature.com/articles/sdata201863) |
+| HCP thalamus | Najdenovska et al. 2018, *Scientific Data* 5:180270, [link](https://www.nature.com/articles/sdata2018270) |
+| THOMAS thalamus | Su et al. 2019, *NeuroImage* 194:272-282, [doi](https://doi.org/10.1016/j.neuroimage.2019.03.021) |
+| SUIT cerebellum | Diedrichsen et al. 2009, *NeuroImage* 46:39-46, [doi](https://doi.org/10.1016/j.neuroimage.2009.01.045) |
+| Autism effect sizes in the figures | van Rooij et al. 2018, *American Journal of Psychiatry* 175:359-369, [doi](https://doi.org/10.1176/appi.ajp.2017.17010100) |
+| Task-fMRI example | [NeuroVault](https://neurovault.org) image 10426, distributed with [nilearn](https://nilearn.github.io) |
+
+The files came from FreeSurfer, [CBIG](https://github.com/ThomasYeoLab/CBIG), [Connectome Mapper 3](https://github.com/connectomicslab/connectomemapper3), [ggsegGlasser](https://github.com/ggsegverse/ggsegGlasser), [hcp_utils](https://pypi.org/project/hcp-utils/), [subParcellation](https://github.com/RafaelRomeroGarcia/subParcellation) and the Brainnetome Center; [DATA_SOURCES.md](DATA_SOURCES.md) lists which file each atlas uses. The seaborn colour maps are by Michael Waskom (BSD-3-Clause). encelux is built on numpy, scipy, matplotlib and nibabel.
 
 ## Data and license
 

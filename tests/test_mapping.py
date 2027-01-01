@@ -197,3 +197,18 @@ def test_seaborn_names_work():
     from matplotlib import colormaps
     names = {k for v in viewer_maps().values() for k in v}; miss = {n for n in colormaps if not n.endswith('_r')} - names
     assert miss <= {'grey', 'gist_grey', 'gist_yerg', 'Grays'}
+
+
+def test_medial_temporal_regions_are_whole_and_ordered():
+    """Fusiform, entorhinal and parahippocampal are single patches in both hemispheres, in the right order front to back."""
+    from scipy.sparse import coo_matrix
+    from scipy.sparse.csgraph import connected_components
+    a = bl.load_atlas('dk'); S = load_surface('fsaverage', 'white', ao=False)
+    for h, lab in (('L', a.lh), ('R', a.rh)):
+        v, f = S[h].v, S[h].f; c = {}
+        for r in ('fusiform', 'entorhinal', 'parahippocampal', 'temporalpole', 'lingual'):
+            m = lab == a.names.index(f'{h}_{r}') + 1; e = np.concatenate([f[:, [0, 1]], f[:, [1, 2]]]); e = e[m[e].all(1)]
+            _, k = connected_components(coo_matrix((np.ones(len(e)), (e[:, 0], e[:, 1])), shape=(len(v),) * 2), directed=False)
+            assert np.bincount(k[m]).max() / m.sum() > .98, (h, r); c[r] = v[m].mean(0)
+        assert c['temporalpole'][1] > c['entorhinal'][1] > c['parahippocampal'][1] > c['lingual'][1]
+        assert abs(c['fusiform'][0]) > abs(c['parahippocampal'][0])

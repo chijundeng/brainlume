@@ -24,7 +24,7 @@ def read_values(path, column=None, name=None):
 
 
 def main(argv=None):
-    p = argparse.ArgumentParser(prog='encelux', description='Accurate, publication-grade brain figures'); s = p.add_subparsers(dest='cmd', required=True)
+    p = argparse.ArgumentParser(prog='encelux', description='Plot brain atlas values, vertex data and NIfTI maps'); s = p.add_subparsers(dest='cmd', required=True)
     s.add_parser('atlases', help='list atlases')
     o = s.add_parser('order', help='print the region order of an atlas'); o.add_argument('atlas')
     u = s.add_parser('import-unc', help='import the UNC infant surface atlas (VTK, V1.11)'); u.add_argument('folder'); u.add_argument('--ages', nargs='*', help='months, default all')

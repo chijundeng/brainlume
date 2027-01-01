@@ -1,4 +1,4 @@
-"""encelux: accurate, publication-grade brain surface and subcortex figures."""
+"""encelux: plot brain atlas values, vertex data and NIfTI maps on cortical and subcortical surfaces."""
 from .atlases import Atlas, list_atlases, load_atlas
 from .figure import LAYOUTS, BrainFigure, plot_brain, plot_subcortex
 from .mapping import parcellate, surface_to_surface, volume_labels_to_surface, volume_to_surface

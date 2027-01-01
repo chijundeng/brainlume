@@ -141,7 +141,7 @@ def atlases():
         from_annot(f'lausanne{k}', R / f'tst_connectomemapper3/cmtklib/data/parcellation/lausanne2018/{{h}}.lausanne2018.scale{s}.annot',
                    cite='Cammoun et al. 2012 J Neurosci Methods 203:386-397', desc=f'Lausanne 2018 scale {s}: Desikan-Killiany subdivided, {k} regions')
     sub = [str(p) for p in R.glob('tst_subParcellation/500mm*')][0]
-    from_annot('dk308', sub + '/{h}.500.aparc.annot', cite='Romero-Garcia et al. 2012 NeuroImage 59:4141-4150', desc='DK-308: Desikan-Killiany subdivided into ~500 mm2 parcels')
+    from_annot('dk308', sub + '/{h}.500.aparc.annot', cite='Romero-Garcia et al. 2012 NeuroImage 59:3522-3532', desc='DK-308: Desikan-Killiany subdivided into ~500 mm2 parcels')
     from_annot('hcpmmp', R / 'tst_ggsegGlasser/data-raw/{h}.HCPMMP1.annot', clean=lambda s: re.sub(r'^[LR]_|_ROI$', '', s),
                cite='Glasser et al. 2016 Nature 536:171-178', desc='HCP-MMP1.0, 360 areas, LH 1-180 then RH 181-360', native='par_MMP')
     # Brainnetome: published region ids 1-246 (odd = left, even = right, 211-246 subcortical)
