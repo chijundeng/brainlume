@@ -255,11 +255,9 @@ def list_atlases():
 def canonical_atlas(name):
     s = re.sub(r'[^a-z0-9]', '', str(name).lower())
     if s in ALIASES and ALIASES[s]: return ALIASES[s]
-    m = re.fullmatch(r'schaefer(?:2018)?(\d+)(?:parcels)?(?:(?:x|yeo)?(7|17)(?:n|networks?)?)?(?:order)?', s) or re.fullmatch(r'yeo(\d00|1000)()', s)
-    if m:
-        k, net = m.group(1), m.group(2) or '7'
-        if k + net and int(k) > 1000: k, net = k[:-len('7')], '7'
-        return f'schaefer{k}' + ('_17n' if net == '17' else '')
+    # the size is one of the ten published ones, so that '200_17n' cannot be read as '2001' + '7n'
+    m = re.fullmatch(r'(?:schaefer(?:2018)?|yeo(?=\d00))(1000|[1-9]00)(?:parcels)?(?:(?:x|yeo)?(7|17)(?:n|networks?)?)?(?:order)?', s)
+    if m: return f'schaefer{m.group(1)}' + ('_17n' if m.group(2) == '17' else '')
     for n in _bundled() | _bundled_sub() | set(UNC_ATLASES):
         if re.sub(r'[^a-z0-9]', '', n) == s: return n
     m = re.fullmatch(r'melbournes?(\d)', s) or re.fullmatch(r'tians?(\d)', s)

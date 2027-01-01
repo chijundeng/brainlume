@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "encelux"
-version = "0.1.0"
+version = "0.1.1"
 description = "Visualizing regional, vertex-wise and volumetric (NIfTI) brain data on the cortical surface and in subcortical structures"
 readme = "README.md"
 requires-python = ">=3.9"

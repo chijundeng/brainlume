@@ -122,21 +122,23 @@ MNI152 volumes go through Registration Fusion (RF-ANTs) instead of a plain overl
 
 If you use encelux in your work, please cite the package and the version you used:
 
-> Deng, C. (2027). *encelux: visualization of regional, vertex-wise and volumetric brain data on the cortical surface and in subcortical structures* (Version 0.1.0) [Computer software]. Zenodo. https://doi.org/10.5281/zenodo.25864942
+> Deng, C. (2027). *encelux: visualization of regional, vertex-wise and volumetric brain data on the cortical surface and in subcortical structures* (Version 0.1.1) [Computer software]. Zenodo. https://doi.org/10.5281/zenodo.25864941
 
 ```bibtex
 @software{deng_encelux_2027,
   author  = {Deng, Chijun},
   title   = {encelux: visualization of regional, vertex-wise and volumetric brain data on the cortical surface and in subcortical structures},
   year    = {2027},
-  version = {0.1.0},
+  version = {0.1.1},
   publisher = {Zenodo},
-  doi     = {10.5281/zenodo.25864942},
+  doi     = {10.5281/zenodo.25864941},
   url     = {https://github.com/chijundeng/encelux}
 }
 ```
 
-This DOI is for version 0.1.0. [10.5281/zenodo.25864941](https://doi.org/10.5281/zenodo.25864941) stands for all versions and always leads to the newest one.
+This DOI stands for all versions and always leads to the newest one; each version also has its own DOI on that page.
+
+**Fixed in 0.1.1:** in 0.1.0, `schaefer100_17n` to `schaefer1000_17n` loaded the 7-network atlas of the same size. Values given as a plain vector in the 17-network order were drawn on the wrong regions. If you used a `_17n` atlas with 0.1.0, please update and redraw those figures. All other atlases, including the 7-network Schaefer atlases, were not affected.
 
 Please also cite the atlases, surfaces and mapping methods behind your figure. They are listed below, and `bl.list_atlases()` prints the reference for each atlas.
 

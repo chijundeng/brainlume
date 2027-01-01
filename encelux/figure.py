@@ -198,7 +198,7 @@ def compose(tiles, st, *, width_mm, height_mm, dpi, title, colorbar, hemi_labels
 
 def _fmt(v, digits):
     if digits is not None: return f'{v:.{digits}f}'.replace('-', '\u2212')
-    return f'{v:.2g}'.replace('-', '\u2212')
+    return (f'{v:.0f}' if 99.5 <= abs(v) < 1e5 else f'{v:.2g}').replace('-', '\u2212')
 
 
 def _colorbar(fig, cb, st, fs, W, H, margin, body, xl, fw, cbw, top):

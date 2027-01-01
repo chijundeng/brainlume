@@ -229,3 +229,22 @@ def test_subcortex_in_cortex_has_no_invalid_pixels():
     with warnings.catch_warnings():
         warnings.simplefilter('error', RuntimeWarning); f = bl.plot_subcortex(np.arange(len(bl.load_atlas('aseg')), dtype=float), 'aseg', cortex=True, dpi=150)
     assert all(np.isfinite(t.rgba).all() for t in f.tiles)
+
+
+def test_every_listed_name_loads_itself():
+    """0.1.0 read 'schaefer200_17n' as 'schaefer200': a listed name must load exactly that atlas."""
+    for n, k, *_ in bl.list_atlases():
+        a = bl.load_atlas(n); assert (a.name, len(a)) == (n, k)
+
+
+@pytest.mark.parametrize('k', range(100, 1001, 100))
+def test_schaefer_17_network_order(k):
+    a7, a17 = bl.load_atlas(f'schaefer{k}'), bl.load_atlas(f'schaefer{k}_17n')
+    for s in (f'Schaefer2018_{k}Parcels_17Networks_order', f'schaefer{k}x17', f'schaefer_{k}_17'): assert bl.load_atlas(s) is a17
+    for s in (f'Schaefer2018_{k}Parcels_7Networks_order', f'schaefer{k}_7n', f'schaefer{k}x7', f'yeo{k}'): assert bl.load_atlas(s) is a7
+    assert a7.names != a17.names and any('ContA' in n for n in a17.names)
+    # the fsaverage labels and the authors' separate fs_LR labels must describe the same regions
+    from encelux.atlases import _resample_fslr, _to_fslr
+    for a in (a7, a17):
+        r, w = _resample_fslr(a), _to_fslr(a.name)
+        for h in 'LR': m = (r[h] > 0) & (w[h] > 0); assert (r[h][m] == w[h][m]).mean() > .85
