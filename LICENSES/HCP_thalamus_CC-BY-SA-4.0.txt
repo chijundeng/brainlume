@@ -1,4 +1,0 @@
-Probabilistic atlas of human thalamic nuclei (thalamus_hcp)
-Najdenovska, Aleman-Gomez et al. 2018, Scientific Data 5:180270. https://zenodo.org/records/1405484
-Licence: Creative Commons Attribution-ShareAlike 4.0 International, https://creativecommons.org/licenses/by-sa/4.0/legalcode
-Changes: label volume converted to one surface mesh per nucleus. The converted file is under the same licence.

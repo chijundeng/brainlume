@@ -118,14 +118,14 @@ MNI152 volumes go through Registration Fusion (RF-ANTs) instead of a plain overl
 
 If you use encelux in your work, please cite the package and the version you used:
 
-> Deng, C. (2027). *encelux: visualization of regional, vertex-wise and volumetric brain data on the cortical surface and in subcortical structures* (Version 0.1.1) [Computer software]. https://github.com/chijundeng/encelux
+> Deng, C. (2027). *encelux: visualization of regional, vertex-wise and volumetric brain data on the cortical surface and in subcortical structures* (Version 0.1.0) [Computer software]. https://github.com/chijundeng/encelux
 
 ```bibtex
 @software{deng_encelux_2027,
   author  = {Deng, Chijun},
   title   = {encelux: visualization of regional, vertex-wise and volumetric brain data on the cortical surface and in subcortical structures},
   year    = {2027},
-  version = {0.1.1},
+  version = {0.1.0},
   url     = {https://github.com/chijundeng/encelux}
 }
 ```
@@ -164,7 +164,7 @@ We also thank everyone who made the surfaces, atlases and data openly available.
 | Melbourne Subcortex Atlas (`tian_s1` to `tian_s4`) | Tian et al. 2020, *Nature Neuroscience* 23:1421-1432, [doi](https://doi.org/10.1038/s41593-020-00711-6) |
 | CIT168 | Pauli et al. 2018, *Scientific Data* 5:180063, [link](https://www.nature.com/articles/sdata201863) |
 | HCP thalamus | Najdenovska et al. 2018, *Scientific Data* 5:180270, [link](https://www.nature.com/articles/sdata2018270) |
-| THOMAS thalamus | Su et al. 2019, *NeuroImage* 194:272-282, [doi](https://doi.org/10.1016/j.neuroimage.2019.03.021) |
+| THOMAS thalamus | Saranathan et al. 2021, *Scientific Data* 8:275, [doi](https://doi.org/10.1038/s41597-021-01062-y); method: Su et al. 2019, *NeuroImage* 194:272-282, [doi](https://doi.org/10.1016/j.neuroimage.2019.03.021) |
 | SUIT cerebellum | Diedrichsen et al. 2009, *NeuroImage* 46:39-46, [doi](https://doi.org/10.1016/j.neuroimage.2009.01.045) |
 | Autism effect sizes in the figures | van Rooij et al. 2018, *American Journal of Psychiatry* 175:359-369, [doi](https://doi.org/10.1176/appi.ajp.2017.17010100) |
 | Task-fMRI example | [NeuroVault](https://neurovault.org) image 10426, distributed with [nilearn](https://nilearn.github.io) |
@@ -173,4 +173,4 @@ The files came from FreeSurfer, [CBIG](https://github.com/ThomasYeoLab/CBIG), [C
 
 ## Data and license
 
-The MIT licence covers the code only. The bundled atlases and surfaces keep their authors' terms and must be cited; some are non-commercial or share-alike. [DATA_SOURCES.md](DATA_SOURCES.md) lists the terms of each and [LICENSES](LICENSES) has the texts. `bl.list_atlases()` gives the reference for each atlas. The figures here show published ENIGMA case-control effect sizes for autism and NeuroVault image 10426. The infant panel puts the same ENIGMA values on infant surfaces only to show the display; they are not infant results.
+The MIT licence covers the code only. The bundled atlases and surfaces keep their authors' terms and must be cited; some are non-commercial or share-alike. [DATA_SOURCES.md](DATA_SOURCES.md) lists the terms of each and [LICENSE](LICENSE) has the texts. `bl.list_atlases()` gives the reference for each atlas. The figures here show published ENIGMA case-control effect sizes for autism and NeuroVault image 10426. The infant panel puts the same ENIGMA values on infant surfaces only to show the display; they are not infant results.

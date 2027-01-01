@@ -211,7 +211,7 @@ def subcortex():
         ('Brainnetome_subcortex', 'brainnetome_sub', 'Brainnetome subcortical regions (ids 211-246)', 'Fan et al. 2016 Cereb Cortex 26:3508-3526'),
         ('CIT168_subcortex', 'cit168', 'CIT168 subcortical nuclei', 'Pauli et al. 2018 Sci Data 5:180063'),
         ('Thalamus_HCP', 'thalamus_hcp', 'Thalamic nuclei from HCP diffusion data', 'Najdenovska et al. 2018 Sci Data 5:180270'),
-        ('Thalamus_THOMAS', 'thalamus_thomas', 'THOMAS thalamic nuclei', 'Su et al. 2019 NeuroImage 194:272-282'),
+        ('Thalamus_THOMAS', 'thalamus_thomas', 'THOMAS thalamic nuclei', 'Saranathan et al. 2021 Sci Data 8:275; Su et al. 2019 NeuroImage 194:272-282'),
         ('SUIT_cerebellar_lobule', 'suit', 'SUIT cerebellar lobules', 'Diedrichsen et al. 2009 NeuroImage 46:39-46')]:
         im = nib.load(S / src / f'{src}.nii.gz'); raw = np.asarray(im.dataobj); vol = np.rint(raw).astype(int)
         assert np.abs(raw - vol).max() < .5
