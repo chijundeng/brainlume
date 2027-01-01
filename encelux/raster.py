@@ -7,6 +7,7 @@ a pixel can only ever show the data of the anatomical location it depicts.
 from __future__ import annotations
 
 from dataclasses import dataclass
+from functools import cached_property
 
 import numpy as np
 
@@ -45,20 +46,35 @@ def view_matrix(view, hemi='L'):
 @dataclass
 class GBuffer:
     face: np.ndarray    # (H, W) triangle index, -1 = background
-    bary: np.ndarray    # (H, W, 3) barycentric weights of the 3 corners
     depth: np.ndarray   # (H, W) mm towards the camera, -inf = background
     faces: np.ndarray
     px_per_mm: float
+    xy: np.ndarray      # (n, 2) vertex positions in pixels (x right, y down)
+    row0: int = 0       # first image row held here (bands, see ``rows``)
 
-    @property
+    def rows(self, a, b):
+        """The image rows ``a`` to ``b`` as their own buffer, without copying."""
+        return GBuffer(self.face[a:b], None if self.depth is None else self.depth[a:b], self.faces, self.px_per_mm, self.xy, self.row0 + a)
+
+    @cached_property
     def mask(self):
         return self.face >= 0
+
+    @cached_property
+    def weights(self):
+        """(n visible pixels, 3) barycentric weights of the 3 corners."""
+        r, c = np.nonzero(self.mask); f = self.faces[self.face[r, c]]; r = r + self.row0
+        X, Y = self.xy[:, 0][f], self.xy[:, 1][f]
+        A = (X[:, 1] - X[:, 0]) * (Y[:, 2] - Y[:, 0]) - (X[:, 2] - X[:, 0]) * (Y[:, 1] - Y[:, 0])
+        w0 = ((X[:, 1] - c) * (Y[:, 2] - r) - (X[:, 2] - c) * (Y[:, 1] - r)) / A
+        w1 = ((X[:, 2] - c) * (Y[:, 0] - r) - (X[:, 0] - c) * (Y[:, 2] - r)) / A
+        return np.clip(np.stack([w0, w1, 1 - w0 - w1], 1).astype(np.float32), 0, 1)
 
     def interp(self, x):
         """Barycentric interpolation of a per-vertex array at every visible pixel."""
         m = self.mask
         f = self.faces[self.face[m]]
-        b = self.bary[m]
+        b = self.weights
         x = np.asarray(x, float)
         return np.einsum('ij,ij...->i...', b, x[f])
 
@@ -73,7 +89,7 @@ class GBuffer:
         out = np.zeros(self.face.shape, np.int32) - 1
         t = self.face[m]
         L = np.asarray(lab)[self.faces[t]]
-        b = self.bary[m]
+        b = self.weights
         res = L[:, 0].copy()
         mix = np.flatnonzero((L[:, 0] != L[:, 1]) | (L[:, 1] != L[:, 2]))
         if len(mix):
@@ -106,15 +122,14 @@ def rasterize(P, faces, width, height, px_per_mm, center, cull=True, far=False):
     y0 = np.ceil(ty.min(1) - 1e-9); y1 = np.floor(ty.max(1) + 1e-9)
     ok &= (x1 >= x0) & (y1 >= y0) & (x1 >= 0) & (y1 >= 0) & (x0 < W) & (y0 < H)
     idx = np.flatnonzero(ok)
-    zbuf = np.full(W * H, -np.inf)
-    hits = []
+    zbuf = np.full(W * H, -np.inf); face = np.full(W * H, -1, np.int32)
     if len(idx):
         size = np.maximum(x1[idx] - x0[idx], y1[idx] - y0[idx]).astype(int) + 1
         cls = np.where(size <= 8, size, 2 ** np.ceil(np.log2(np.maximum(size, 1))).astype(int))
         for s in np.unique(cls):
             ids = idx[cls == s]
             oy, ox = (g.ravel() for g in np.mgrid[0:s, 0:s])
-            step = max(1, int(4e6 // (s * s)))
+            step = max(1, int(5e5 // (s * s)))
             for k in range(0, len(ids), step):
                 t = ids[k:k + step]
                 px = x0[t][:, None] + ox; py = y0[t][:, None] + oy
@@ -128,22 +143,11 @@ def rasterize(P, faces, width, height, px_per_mm, center, cull=True, far=False):
                 Z = tz[t]
                 zz = w0[r, c] * Z[r, 0] + w1[r, c] * Z[r, 1] + w2[r, c] * Z[r, 2]
                 np.maximum.at(zbuf, pix, zz)
-                keep = zz >= zbuf[pix]
-                hits.append((pix[keep], zz[keep], t[r[keep]]))
-    face = np.full(W * H, -1, np.int64)
-    for pix, zz, t in hits:
-        k = zz == zbuf[pix]
-        face[pix[k]] = t[k]
-    bary = np.zeros((W * H, 3), np.float32)
-    v = np.flatnonzero(face >= 0); t = face[v]
-    px = v % W; py = v // W
-    X, Y, A = tx[t], ty[t], area[t]
-    w0 = ((X[:, 1] - px) * (Y[:, 2] - py) - (X[:, 2] - px) * (Y[:, 1] - py)) / A
-    w1 = ((X[:, 2] - px) * (Y[:, 0] - py) - (X[:, 0] - px) * (Y[:, 2] - py)) / A
-    bary[v] = np.clip(np.stack([w0, w1, 1 - w0 - w1], 1), 0, 1)
+                keep = zz == zbuf[pix]         # nearest so far; later triangles may still replace it
+                face[pix[keep]] = t[r[keep]]
     depth = -zbuf if far else zbuf
     if far: depth[face < 0] = -np.inf
-    return GBuffer(face.reshape(H, W), bary.reshape(H, W, 3), depth.reshape(H, W), faces, px_per_mm)
+    return GBuffer(face.reshape(H, W), depth.reshape(H, W), faces, px_per_mm, np.stack([x, y], 1))
 
 
 def corner_weights(faces, lab):

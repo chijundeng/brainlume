@@ -78,7 +78,7 @@ def soft_shadow(p, M, key, n=14, spread=.38):
 
 def pixel_values(g, scalar):
     """Interpolate vertex data; a pixel is empty when most of its weight is empty."""
-    f = g.faces[g.face[g.mask]]; b = g.bary[g.mask]; x = scalar[f]; ok = np.isfinite(x); w = (b * ok).sum(1)
+    f = g.faces[g.face[g.mask]]; b = g.weights; x = scalar[f]; ok = np.isfinite(x); w = (b * ok).sum(1)
     return np.where(w > .5, (b * np.where(ok, x, 0)).sum(1) / np.maximum(w, 1e-9), np.nan)
 
 
@@ -93,33 +93,66 @@ def label_weights(p):
     return _CW[k]
 
 
-def border_mask(g, L, width_px, min_px=0):
-    """Anti-aliased lines wherever two regions meet in the picture. Specks smaller than ``min_px`` get no outline."""
-    if width_px <= 0: return np.zeros(L.shape)
-    if min_px:
-        from .vector import despeckle
-        L = np.where(g.mask, despeckle(np.where(L < 0, -1, L), min_px), -1)
-    ok = lambda a, b: (a != b) & (a >= 0) & (b >= 0); h = ok(L[:, 1:], L[:, :-1]); v = ok(L[1:], L[:-1])
-    if not (h.any() or v.any()): return np.zeros(L.shape)
+def clean_labels(L, min_px):
+    """Label image for outlines: specks smaller than ``min_px`` take the surrounding label."""
+    from .vector import despeckle
+    Q = despeckle(L, min_px)
+    return Q if Q is L else np.where(L >= 0, Q, -1)
+
+
+def border_mask(L, a, b, width_px):
+    """Anti-aliased lines wherever two regions meet, for image rows ``a`` to ``b`` of the label image (not yet limited to the visible surface)."""
+    if width_px <= 0: return np.zeros((b - a, L.shape[1]))
+    k = int(np.ceil(width_px / 2 + 2)); lo = max(a - k, 0); Q = L[lo:b + k]; H, W = Q.shape         # rows further away cannot reach this band
+    ok = lambda p, q: (p != q) & (p >= 0) & (q >= 0); h = ok(Q[:, 1:], Q[:, :-1]); v = ok(Q[1:], Q[:-1])
+    if not (h.any() or v.any()): return np.zeros((b - a, W))
     # distance to the crack itself, evaluated on a doubled grid
-    H, W = L.shape; E = np.ones((2 * H - 1, 2 * W - 1), bool); E[::2, 1::2] = ~h; E[1::2, ::2] = ~v
-    d = ndi.distance_transform_edt(E)[::2, ::2] / 2
-    return np.clip(width_px / 2 - d + .5, 0, 1) * g.mask
+    E = np.ones((2 * H - 1, 2 * W - 1), bool); E[::2, 1::2] = ~h; E[1::2, ::2] = ~v
+    d = ndi.distance_transform_edt(E)[::2, ::2][a - lo:b - lo] / 2
+    return np.clip(width_px / 2 - d + .5, 0, 1)
+
+
+BAND_PX = 1_000_000      # pixels shaded at once; sets peak memory, never the result
 
 
 def shade_tile(t: Tile, px_per_mm, st, cmap_fn, lut, border_w, ss=2, sulc=None, alpha=1., bg_shell=None, border_only=None, highlight=None):
     """Fill ``t.rgba`` (premultiplied, final resolution) and ``t.labels``.
 
+    Visibility and labels are found for the whole view, then pixels are shaded
+    in horizontal bands so that memory stays small at any size.
+
     lut : (n+1, 4) colour per region id, row 0 = no region.
     highlight : (ids, width_px, colour) for an extra border around chosen regions.
     """
     W, H = (np.maximum(np.rint(t.size_mm * px_per_mm), 1)).astype(int); s = px_per_mm * ss; c = (t.lo + t.hi) / 2; p = merge(t.parts); t.px_per_mm = px_per_mm
-    P = p.v @ t.M.T; layers = [False] if (alpha >= 1 and not (st['shell'] and st['shell'] < 1)) else [True, False]; acc = np.zeros((H * ss, W * ss, 4)); glow = None
-    sh = soft_shadow(p, t.M, st['key_dir']) if st['soft_shadow'] else None
-    for far in layers:
-        g = rasterize(P, p.f, W * ss, H * ss, s, c, cull=not t.extra.get('flat'), far=far); m = g.mask; L = g.labels(p.lab, label_weights(p)); N = g.interp(p.n @ t.M.T)
+    P = p.v @ t.M.T; passes = [False] if (alpha >= 1 and not (st['shell'] and st['shell'] < 1)) else [True, False]; flat = t.extra.get('flat')
+    sh = soft_shadow(p, t.M, st['key_dir']) if st['soft_shadow'] else None; n_cam = p.n @ t.M.T; cw = label_weights(p); min_px = int(1.5 * s ** 2)
+    step = max(1, BAND_PX // (W * ss * ss)) * ss; bands = [(a, min(a + step, H * ss)) for a in range(0, H * ss, step)]
+    layers = []
+    for far in passes:
+        g = rasterize(P, p.f, W * ss, H * ss, s, c, cull=not flat, far=far); depth = g.depth[ss // 2::ss, ss // 2::ss].copy(); g.depth = None
+        L = np.concatenate([g.rows(a, b).labels(p.lab, cw) for a, b in bands]); LB = LH = None
+        if border_w > 0 and st['border_alpha']: LB = clean_labels(L, min_px)
+        if highlight is not None and not far: LH = clean_labels(np.where(np.isin(L, highlight[0]), L, np.minimum(L, 0)).astype(np.int32), min_px)
+        layers.append((far, g, L, LB, LH))
+    out = np.empty((H, W, 4)); glow = np.zeros((H, W)) if st['glow'] and layers[-1][3] is not None else None
+    for a, b in bands:
+        r = slice(a // ss, b // ss); out[r], q = _shade_band(a, b, layers, t, p, n_cam, sh, st, cmap_fn, lut, border_w, ss, sulc, alpha, highlight, flat)
+        if glow is not None: glow[r] = q
+    if glow is not None:                       # bloom around borders
+        r = t.extra['pt']; halo = (ndi.gaussian_filter(glow, 1.6 * r) * 1.1 + ndi.gaussian_filter(glow, 5 * r) * .9) * st['glow']
+        gc = np.array(to_rgb(st['border_color'])); out[..., :3] = np.clip(1 - (1 - out[..., :3]) * (1 - .55 * np.clip(halo, 0, 1)[..., None] * gc * out[..., 3:]), 0, 1)
+    t.rgba = out; t.labels = L[ss // 2::ss, ss // 2::ss].copy(); t.extra['depth'] = depth
+    return t
+
+
+def _shade_band(y0, y1, layers, t, p, n_cam, sh, st, cmap_fn, lut, border_w, ss, sulc, alpha, highlight, flat):
+    """Shade supersampled rows ``y0`` to ``y1`` and average them to final pixels. Returns RGBA and the border coverage (for glow)."""
+    acc = 0.; glow = None; w = layers[0][1].face.shape[1]
+    for far, G, L_, LB, LH in layers:
+        g = G.rows(y0, y1); m = g.mask; L = L_[y0:y1]; N = g.interp(n_cam)
         N /= np.maximum(np.linalg.norm(N, axis=1, keepdims=True), 1e-9)
-        if far or t.extra.get('flat'): N = N * np.sign(N[:, 2:3] + 1e-12)
+        if far or flat: N = N * np.sign(N[:, 2:3] + 1e-12)
         ao = g.interp(p.ao) if p.ao is not None else np.ones(len(N)); col = lut[np.maximum(L[m], 0)].copy(); has = L[m] > 0
         if p.scalar is not None:
             x = pixel_values(g, p.scalar); has = np.isfinite(x); col[has] = cmap_fn(x[has]); col[~has] = lut[0]
@@ -135,24 +168,22 @@ def shade_tile(t: Tile, px_per_mm, st, cmap_fn, lut, border_w, ss=2, sulc=None, 
         op = np.full(len(rgb), float(alpha))
         if st['shell'] is not None:
             z = np.clip(N[:, 2], 0, 1); fres = st['shell'] + (1 - st['shell']) * (1 - z) ** 2.2; op = np.where(blank, fres * (.9 if not far else .5), np.where(far, .55, .97)) * alpha
-        op = np.where(blank, op, op * np.where(a > 0, a, 1)); img = np.zeros((H * ss, W * ss, 4))
+        op = np.where(blank, op, op * np.where(a > 0, a, 1)); img = np.zeros((y1 - y0, w, 4))
         img[m, :3] = rgb; img[m, 3] = op
-        if border_w > 0 and st['border_alpha']:
-            bm = border_mask(g, L, border_w * ss, int(1.5 * s ** 2)) * st['border_alpha']; bc = np.array(to_rgb(st['border_color'])); img[..., :3] += bm[..., None] * (bc - img[..., :3]); img[..., 3] = np.maximum(img[..., 3], bm * alpha * (.4 if far else 1))
+        if LB is not None:
+            bm = border_mask(LB, y0, y1, border_w * ss) * m * st['border_alpha']; bc = np.array(to_rgb(st['border_color'])); img[..., :3] += bm[..., None] * (bc - img[..., :3]); img[..., 3] = np.maximum(img[..., 3], bm * alpha * (.4 if far else 1))
             if st['glow'] and not far: glow = bm
-        if highlight is not None and not far:
-            ids, hw, hc = highlight; sel = np.isin(L, ids); LL = np.where(sel, L, np.where(L >= 0, 0, -1)); bm = border_mask(g, LL, hw * ss, int(1.5 * s ** 2)); img[..., :3] += bm[..., None] * (np.array(to_rgb(hc)) - img[..., :3]); img[..., 3] = np.maximum(img[..., 3], bm)
+        if LH is not None:
+            bm = border_mask(LH, y0, y1, highlight[1] * ss) * m; img[..., :3] += bm[..., None] * (np.array(to_rgb(highlight[2])) - img[..., :3]); img[..., 3] = np.maximum(img[..., 3], bm)
         ia = img[..., 3:4]; acc = np.concatenate([img[..., :3] * ia, ia], -1) + acc * (1 - ia)
     if st['outline']:
-        d = ndi.distance_transform_edt(m); o = np.clip(st['outline'] * t.extra['pt'] * ss - d + .5, 0, 1) * m; acc[..., :3] += o[..., None] * (np.array(to_rgb(st['outline_color'])) * acc[..., 3:] - acc[..., :3])
+        lw = st['outline'] * t.extra['pt'] * ss; k = int(np.ceil(lw + 2)); lo = max(y0 - k, 0); M = G.face[lo:y1 + k] >= 0
+        if not M.all():
+            d = ndi.distance_transform_edt(M)[y0 - lo:y1 - lo]; o = np.clip(lw - d + .5, 0, 1) * m; acc[..., :3] += o[..., None] * (np.array(to_rgb(st['outline_color'])) * acc[..., 3:] - acc[..., :3])
     # box filter in linear light
-    lin = np.concatenate([srgb2lin(np.where(acc[..., 3:] > 0, acc[..., :3] / np.maximum(acc[..., 3:], 1e-9), 0)) * acc[..., 3:], acc[..., 3:]], -1).reshape(H, ss, W, ss, 4).mean((1, 3))
-    out = np.concatenate([lin2srgb(lin[..., :3] / np.maximum(lin[..., 3:], 1e-9)), lin[..., 3:]], -1)
-    if glow is not None:                       # bloom around borders
-        b = glow.reshape(H, ss, W, ss).mean((1, 3)); r = t.extra['pt']; halo = (ndi.gaussian_filter(b, 1.6 * r) * 1.1 + ndi.gaussian_filter(b, 5 * r) * .9) * st['glow']
-        gc = np.array(to_rgb(st['border_color'])); out[..., :3] = np.clip(1 - (1 - out[..., :3]) * (1 - .55 * np.clip(halo, 0, 1)[..., None] * gc * out[..., 3:]), 0, 1)
-    t.rgba = out; t.labels = L.reshape(H, ss, W, ss)[:, ss // 2, :, ss // 2].copy(); t.extra['depth'] = g.depth[ss // 2::ss, ss // 2::ss]
-    return t
+    box = lambda q: q.reshape(-1, ss, w // ss, ss, *q.shape[2:]).mean((1, 3))
+    lin = box(np.concatenate([srgb2lin(np.where(acc[..., 3:] > 0, acc[..., :3] / np.maximum(acc[..., 3:], 1e-9), 0)) * acc[..., 3:], acc[..., 3:]], -1))
+    return np.concatenate([lin2srgb(lin[..., :3] / np.maximum(lin[..., 3:], 1e-9)), lin[..., 3:]], -1), None if glow is None else box(glow)
 
 
 def vector_tile(t: Tile, res=7.0, relief=0., detail=1.0, lines=False):

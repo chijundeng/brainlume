@@ -118,7 +118,7 @@ MNI152 volumes go through Registration Fusion (RF-ANTs) instead of a plain overl
 
 encelux was inspired by these visualization packages, and we thank their authors. None of their code or drawings is included.
 
-- [netneurotools](https://github.com/netneurolab/netneurotools) (Network Neuroscience Lab)
+- [netneurotools](https://github.com/netneurolab/netneurotools): Liu et al. 2026, *Nature Protocols*, [doi:10.1038/s41596-026-01446-7](https://doi.org/10.1038/s41596-026-01446-7)
 - [ENIGMA Toolbox](https://github.com/MICA-MNI/ENIGMA): Larivière et al. 2021, *Nature Methods* 18:698-700, [doi:10.1038/s41592-021-01186-4](https://doi.org/10.1038/s41592-021-01186-4)
 - [subcortex_visualization](https://github.com/anniegbryant/subcortex_visualization): Bryant 2026, *Aperture Neuro* 6, [doi:10.52294/001c.165884](https://doi.org/10.52294/001c.165884)
 - [Simple Brain Plot](https://github.com/dutchconnectomelab/Simple-Brain-Plot): Scholtens, de Lange & van den Heuvel 2021, Zenodo, [doi:10.5281/zenodo.5346593](https://doi.org/10.5281/zenodo.5346593)

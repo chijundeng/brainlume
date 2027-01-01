@@ -15,9 +15,11 @@ def despeckle(L, min_px):
         if n == 1 and u != -1: continue
         s = np.bincount(c.ravel()); small = np.flatnonzero(s < min_px); small = small[small > 0]
         if len(small) == n and u > 0: small = small[small != 1 + np.argmax(s[1:])]        # a visible region never vanishes
-        if len(small): bad[sl] |= np.isin(c, small)
+        if len(small): hit = np.zeros(n + 1, bool); hit[small] = True; bad[sl] |= hit[c]
     if not bad.any(): return L
-    out = L.copy(); i = ndi.distance_transform_edt(bad, return_distances=False, return_indices=True); out[bad] = L[tuple(i[:, bad])]
+    out = L.copy(); c, n = ndi.label(bad, np.ones((3, 3)))
+    for sl in ndi.find_objects(c):         # the nearest other pixel always touches the fragment, so its own box is enough
+        sl = tuple(slice(max(q.start - 1, 0), q.stop + 1) for q in sl); b = bad[sl]; i = ndi.distance_transform_edt(b, return_distances=False, return_indices=True); out[sl][b] = L[sl][tuple(i[:, b])]
     return out
 
 
