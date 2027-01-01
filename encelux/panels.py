@@ -31,7 +31,7 @@ def plot_many(maps, *, titles=None, ncols=None, same_scale=True, share_norm=True
         for i, t in zip(items, titles): i['title'] = t
     nc = ncols or min(n, 4); nr = int(np.ceil(n / nc)); st = get_style(kw.get('style', 'studio'), **(kw.get('style_kw') or {}))
     if kw.get('background'): st['background'] = kw['background']
-    bar = 9. if colorbar else 0.; pw = (width_mm - 2 * margin_mm - panel_gap_mm * (nc - 1)) / nc
+    bar = (11. if cbar_label else 9.) if colorbar else 0.; pw = (width_mm - 2 * margin_mm - panel_gap_mm * (nc - 1)) / nc
     base = dict(kw, width_mm=pw, dpi=dpi, colorbar=False, font_size=font_size)
     # shared colour scale from exactly the values that will be drawn
     N = C = None
