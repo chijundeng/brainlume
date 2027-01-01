@@ -8,13 +8,13 @@ from pathlib import Path
 
 import matplotlib as mpl
 import numpy as np
-from matplotlib.colors import Colormap, ListedColormap, Normalize, TwoSlopeNorm, to_rgb, to_rgba
+from matplotlib.colors import BoundaryNorm, Colormap, ListedColormap, Normalize, TwoSlopeNorm, to_rgb, to_rgba
 from matplotlib.figure import Figure
 from matplotlib.patches import PathPatch
 from scipy import ndimage as ndi
 
 from . import palettes
-from .atlases import Atlas, load_atlas
+from .atlases import Atlas, hemi_key, load_atlas
 from .mapping import _load_img, _sample, _space, M305_152, surface_to_surface, volume_to_surface
 from .render import Part, project, shade_tile, vector_tile
 from .styles import get_style
@@ -45,7 +45,7 @@ def parse_layout(layout, hemi=None, presets=LAYOUTS):
         elif '-' in layout or layout in ('lateral', 'medial', 'dorsal', 'ventral', 'anterior', 'posterior'): rows = [[layout]]
         else: raise ValueError(f'unknown layout {layout!r}; use {", ".join(presets)}, or a nested list such as [["L-lateral", "R-lateral"]]')
     else: rows = layout if isinstance(layout[0], list) else [layout]
-    out = []
+    out = []; hemi = hemi_key(hemi)
     for r in rows:
         q = []
         for c in r:
@@ -75,7 +75,12 @@ def make_norm(x, vmin, vmax, center, symmetric, robust):
     lo = lo if vmin is None else vmin; hi = hi if vmax is None else vmax
     if lo > hi: raise ValueError(f'vmin ({lo:g}) is larger than vmax ({hi:g})')
     if lo == hi: lo, hi = lo - .5, hi + .5
-    if center is not None and lo < center < hi: return TwoSlopeNorm(center, lo, hi)
+    if center is not None:
+        if lo < center < hi: return TwoSlopeNorm(center, lo, hi)
+        # all data on one side: keep the middle colour at ``center`` by extending the free end
+        if center <= lo and vmin is None: return Normalize(2 * center - hi, hi)
+        if center >= hi and vmax is None: return Normalize(lo, 2 * center - lo)
+        warnings.warn(f'center={center:g} is outside the range {lo:g} to {hi:g} and is ignored', stacklevel=3)
     return Normalize(lo, hi)
 
 
@@ -87,6 +92,39 @@ def pick_cmap(cmap, x, symmetric):
         from matplotlib.colors import LinearSegmentedColormap
         return LinearSegmentedColormap.from_list('custom', cmap)
     return palettes.get_cmap(cmap)
+
+
+def make_scale(x, cmap=None, norm=None, vmin=None, vmax=None, center=None, symmetric=False, robust=False):
+    """(norm, colour map). Without a ``cmap``, signed data get a diverging map whose middle colour is zero."""
+    if norm is not None:
+        if not isinstance(norm, Normalize): raise ValueError('norm must be a matplotlib Normalize')
+        x = np.asarray(x, float); x = x[np.isfinite(x)]
+        if not norm.scaled(): norm.autoscale_None(x if len(x) else np.array([0., 1.]))
+        return norm, pick_cmap(cmap, x, symmetric)
+    if cmap is None:
+        q = np.asarray(x, float); q = q[np.isfinite(q)]; lo = vmin if vmin is not None else (q.min() if len(q) else 0); hi = vmax if vmax is not None else (q.max() if len(q) else 1); signed = lo < 0 < hi
+        cmap = 'lux_div' if symmetric or center is not None or signed else 'lux_seq'
+        if signed and center is None and not symmetric:
+            if vmin is None and vmax is None: symmetric = True
+            else: center = 0.
+    return make_norm(x, vmin, vmax, center, symmetric, robust), pick_cmap(cmap, x, symmetric)
+
+
+def region_colors(A, colors, nan):
+    """One RGB per region from a list in atlas order or a dict by name ('L_insula', 'lh_insula', or 'insula' for both sides)."""
+    if colors is None: return A.colors
+    if not hasattr(colors, 'items'):
+        if len(colors) != len(A): raise ValueError(f'atlas {A.name!r} has {len(A)} regions but {len(colors)} colours were given')
+        return np.array([to_rgb(c) for c in colors])
+    out = np.tile(to_rgb(nan), (len(A), 1)).astype(float); one = {}
+    for k, c in colors.items():
+        both = [i for i, r in enumerate(A.table) if r['label'] == k]
+        if both: out[both] = to_rgb(c)
+        else: one[k] = c
+    if one:
+        ks = list(one); i = _quiet(A._by_name, {k: j for j, k in enumerate(ks)}, None)
+        for u in np.flatnonzero(np.isfinite(i)): out[u] = to_rgb(one[ks[int(i[u])]])
+    return out
 
 
 class BrainFigure:
@@ -198,7 +236,9 @@ def compose(tiles, st, *, width_mm, height_mm, dpi, title, colorbar, hemi_labels
 
 def _fmt(v, digits):
     if digits is not None: return f'{v:.{digits}f}'.replace('-', '\u2212')
-    return (f'{v:.0f}' if 99.5 <= abs(v) < 1e5 else f'{v:.2g}').replace('-', '\u2212')
+    if 99.5 <= abs(v) < 1e5: s = f'{v:.0f}'
+    else: s = next((q for q in (f'{v:.2g}', f'{v:.3g}') if abs(float(q) - v) <= .01 * abs(v)), f'{v:.3g}')      # the label is within 1% of the tick
+    return s.replace('-', '\u2212')
 
 
 def _colorbar(fig, cb, st, fs, W, H, margin, body, xl, fw, cbw, top):
@@ -209,14 +249,17 @@ def _colorbar(fig, cb, st, fs, W, H, margin, body, xl, fw, cbw, top):
     else:
         L = cb['length'] * fw; x = xl + (fw - L) / 2; y = body[1] + 1.4 if cb['location'] == 'bottom' else margin + top + (fs / 72 / MM + .8 if cb['label'] else 0)
         ax = fig.add_axes([x / W, 1 - (y + th) / H, L / W, th / H])
-    b = np.linspace(0, 1, n + 1); v = norm.inverse(b) if not isinstance(norm, TwoSlopeNorm) else np.interp(b, [0, .5, 1], [norm.vmin, norm.vcenter, norm.vmax]); mid = np.interp((b[1:] + b[:-1]) / 2, b, v)
-    col = cm((b[1:] + b[:-1]) / 2)
+    b = np.linspace(0, 1, n + 1)
+    if isinstance(norm, BoundaryNorm): v = np.linspace(norm.vmin, norm.vmax, n + 1); mid = (v[1:] + v[:-1]) / 2; col = np.asarray(cm(norm(mid)))
+    else:
+        v = np.asarray(norm.inverse(b) if not isinstance(norm, TwoSlopeNorm) else np.interp(b, [0, .5, 1], [norm.vmin, norm.vcenter, norm.vmax]), float); mid = np.interp((b[1:] + b[:-1]) / 2, b, v)
+        col = cm((b[1:] + b[:-1]) / 2)
     if cb['threshold']: col[np.abs(mid) < cb['threshold']] = to_rgba(cb['nan'])
     q = np.arange(n + 1) / n
     if vert: m = ax.pcolormesh([0, 1], q, col.reshape(n, 1, 4), rasterized=False)
     else: m = ax.pcolormesh(q, [0, 1], col.reshape(1, n, 4))
     m.set_edgecolor('face'); m.set_linewidth(.15); m.set_antialiased(False)
-    tk = cb['ticks'] if cb['ticks'] is not None else ([norm.vmin, norm.vcenter if isinstance(norm, TwoSlopeNorm) else (norm.vmin + norm.vmax) / 2, norm.vmax])
+    tk = cb['ticks']
     pos = [float(np.interp(t, v, b)) for t in tk]; lab = cb['ticklabels'] or [_fmt(t, cb['digits']) for t in tk]
     ax.set_xlim(0, 1); ax.set_ylim(0, 1); a = ax.yaxis if vert else ax.xaxis; o = ax.xaxis if vert else ax.yaxis; o.set_visible(False)
     a.set_ticks(pos); a.set_ticklabels(lab); a.set_tick_params(length=1.5, width=.4, labelsize=fs, pad=1.2, color=st['ink'], labelcolor=st['ink'])
@@ -262,7 +305,9 @@ def _vertex_dict(x, surface):
     """Recognise vertex data: {'L','R'}, (lh, rh), or a concatenated vector of matching length."""
     nL, nR = surface.n
     if isinstance(x, dict) and set(x) <= {'L', 'R', 'lh', 'rh'} and all(np.ndim(v) == 1 and len(v) > 1 for v in x.values()):
-        g = lambda a, b, n: np.asarray(x.get(a, x.get(b, np.full(n, np.nan))), float); d = {'L': g('L', 'lh', nL), 'R': g('R', 'rh', nR)}
+        g = lambda a, b: np.asarray(x[a] if a in x else x[b], float) if (a in x or b in x) else None; d = {'L': g('L', 'lh'), 'R': g('R', 'rh')}
+        for h, o, n, m in (('L', 'R', nL, nR), ('R', 'L', nR, nL)):          # one side given: the other is empty
+            if d[h] is None: d[h] = np.full(n if len(d[o]) == m else len(d[o]), np.nan)
     elif isinstance(x, (tuple, list)) and len(x) == 2 and all(np.ndim(v) == 1 and len(v) > 1000 for v in x): d = {'L': np.asarray(x[0], float), 'R': np.asarray(x[1], float)}
     elif not hasattr(x, 'keys') and np.ndim(x) == 1 and len(x) == nL + nR: d = {'L': np.asarray(x, float)[:nL], 'R': np.asarray(x, float)[nL:]}
     else: return None
@@ -390,6 +435,7 @@ def _annotate(ax, t, st, atlas, sig, sig_style, region_labels, dpi):
     placed = []; todo = [(u, s, z, _anchor(t.labels, u)) for u, s, z in todo]; todo.sort(key=lambda q: -(q[3][2] if q[3] else 0))
     for u, s, size, a in todo:
         if a is None or a[2] / t.px_per_mm < (1.0 if s == '*' else 1.5): continue
+        if s == '*': t.extra.setdefault('stars', set()).add(u)
         x, y = a[0] / t.px_per_mm, a[1] / t.px_per_mm
         if s != '*':         # largest regions first; a label that would collide or stick out is skipped
             k = ax.figure.get_size_inches()[0] / MM * ax.get_position().width / t.size_mm[0]; w, h = _text_mm(s, size) / k, size / 72 / MM / k; b = (x - w / 2, y - h / 2, x + w / 2, y + h / 2)
@@ -402,6 +448,18 @@ def _annotate(ax, t, st, atlas, sig, sig_style, region_labels, dpi):
         ax.text(x, y, s, color=fg, zorder=10, **kw)          # real, editable text
 
 
+def _check_stars(tiles, sig, sig_style, atlas, hemi):
+    """A star that did not fit must not pass for 'not significant'."""
+    if sig is None or 'star' not in sig_style: return
+    got = set().union(*(t.extra.get('stars', set()) for t in tiles)); miss = [atlas.names[u] for u in np.flatnonzero(sig) if u + 1 not in got and (hemi is None or atlas.hemis[u] in (hemi, 'B'))]
+    if miss: warnings.warn(f'{len(miss)} significant region(s) are too small or hidden in these views to carry a star: {", ".join(miss[:8])}{" ..." if len(miss) > 8 else ""}. Add "outline" to sig_style or another layout', stacklevel=3)
+
+
+def _check_sig_style(s):
+    bad = [q for q in str(s).split('+') if q.strip() not in ('outline', 'star', 'fade')]
+    if bad: raise ValueError(f"sig_style is 'outline', 'star', 'fade' or a combination such as 'outline+star', not {s!r}")
+
+
 def _text_mm(s, size):
     from matplotlib.font_manager import FontProperties
     from matplotlib.textpath import TextPath
@@ -410,7 +468,16 @@ def _text_mm(s, size):
 
 def _cbar(on, location, label, norm, cmap, ticks, ticklabels, digits, length, thickness, threshold, nan, font_size):
     if not on: return None
-    tk = ticks if ticks is not None else [norm.vmin, norm.vmax]; w = max(_text_mm(s, font_size) for s in (ticklabels or [_fmt(t, digits) for t in tk]))
+    if ticks is None:
+        if isinstance(norm, BoundaryNorm): ticks = list(norm.boundaries)
+        else: ticks = [norm.vmin, norm.vcenter if isinstance(norm, TwoSlopeNorm) else (norm.vmin + norm.vmax) / 2 if type(norm) is Normalize else float(norm.inverse(.5)), norm.vmax]
+    tk = [float(t) for t in ticks]; e = 1e-9 * abs(norm.vmax - norm.vmin); ok = [norm.vmin - e <= t <= norm.vmax + e for t in tk]
+    if ticklabels is not None and len(ticklabels) != len(tk): raise ValueError(f'{len(ticklabels)} cbar_ticklabels for {len(tk)} ticks')
+    if not all(ok):
+        warnings.warn(f'colour-bar ticks outside {norm.vmin:g} to {norm.vmax:g} are left out: {[t for t, k in zip(tk, ok) if not k]}', stacklevel=3)
+        ticklabels = None if ticklabels is None else [s for s, k in zip(ticklabels, ok) if k]; tk = [t for t, k in zip(tk, ok) if k] or [norm.vmin, norm.vmax]
+        if ticklabels == []: ticklabels = None
+    ticks = tk; w = max(_text_mm(s, font_size) for s in (ticklabels or [_fmt(t, digits) for t in tk]))
     if location not in ('right', 'left', 'top', 'bottom'): raise ValueError("cbar_location is 'right', 'left', 'top' or 'bottom'")
     return dict(location=location, label=label, norm=norm, cmap=cmap, ticks=ticks, ticklabels=ticklabels, digits=digits, length=length, thickness=thickness, threshold=threshold, nan=nan, text_mm=w)
 
@@ -444,10 +511,11 @@ def plot_brain(values=None, atlas='dk', *, mesh='fsaverage', surface=None, infla
         ``grid | row | column | lateral | medial | dorsal | ventral | full | all`` or nested lists such as
         ``[['L-lateral', 'both-dorsal'], [('R', (60, 20))]]`` with (azimuth, elevation) views.
     pvalues / significant, sig_style
-        mark regions with P < ``alpha_level``: any of ``'outline'``, ``'star'``, ``'fade'`` joined by '+'.
+        mark regions with P < ``alpha_level``: any of ``'outline'``, ``'star'``, ``'fade'`` joined by '+'. Not shown in HTML output.
     width_mm, dpi
         final physical size and resolution; each view is rendered at exactly that pixel size.
     """
+    hemi = hemi_key(hemi); _check_sig_style(sig_style)
     st = get_style(style, **{**({} if shading is None else {'shading': shading}), **(style_kw or {})})
     for k, v in dict(border_color=boundary_color, border_alpha=boundary_alpha, nan=nan_color, wall=wall_color, background=background).items():
         if v is not None: st[k] = v
@@ -460,6 +528,7 @@ def plot_brain(values=None, atlas='dk', *, mesh='fsaverage', surface=None, infla
     elif values is not None: vert = _vertex_dict(values, S)
     A = load_atlas(atlas) if atlas is not None else None
     if A is None and vert is None: raise ValueError('give an atlas for region values')
+    if vert is not None and colors is not None: raise ValueError('colors gives one colour per region; for vertex or volume data use cmap')
     lab = A.vertex_labels(S) if A is not None else {h: np.zeros(len(S[h].v), int) for h in 'LR'}
     n = len(A) if A is not None else 0; reg = None
     if vert is not None:
@@ -468,10 +537,10 @@ def plot_brain(values=None, atlas='dk', *, mesh='fsaverage', surface=None, infla
         pool = np.concatenate([vert['L'], vert['R']])
     else: reg = _prep(values, A, hemi, hemi_order, threshold); pool = reg if hemi is None else reg[A.hemis == hemi]
     own = values is None or colors is not None
-    if own: cols = A.colors if colors is None else (np.array([to_rgb(c) for c in colors]) if not isinstance(colors, dict) else np.array([to_rgb(colors.get(r['name'], colors.get(r['label'], st['nan']))) for r in A.table])); NORM = CM = None; colorbar = False
+    if own: cols = region_colors(A, colors, st['nan']); NORM = CM = None; colorbar = False
     else:
-        if (norm is not None) and not isinstance(norm, Normalize): raise ValueError('norm must be a matplotlib Normalize')
-        NORM = norm or make_norm(pool, vmin, vmax, center, symmetric, robust); CM = pick_cmap(cmap, pool, symmetric)
+        if _host is not None and _host.collect: raise _Measured(pool[np.isfinite(pool)])
+        NORM, CM = make_scale(pool, cmap, norm, vmin, vmax, center, symmetric, robust)
     fn = (lambda x: CM(NORM(x))) if CM is not None else None
     lut = np.zeros((n + 1, 4))
     if vert is None: lut[1:] = np.c_[cols, np.ones(n)] if own else np.where(np.isfinite(reg)[:, None], CM(NORM(np.where(np.isfinite(reg), reg, NORM.vmin))), 0)
@@ -503,6 +572,7 @@ def plot_brain(values=None, atlas='dk', *, mesh='fsaverage', surface=None, infla
     with mpl.rc_context(RC):
         fig, scale = compose(tiles + sub_t, st, width_mm=width_mm, height_mm=height_mm, dpi=dpi, title=title, colorbar=cb, hemi_labels=hemi_labels, view_labels=view_labels, font_size=font_size, gap_mm=gap_mm,
                              row_gap_mm=row_gap_mm, margin_mm=margin_mm, background=st['background'], draw_tile=d2, zoom=zoom, legend=legend, host=_host)
+    _check_stars([t for r in tiles + sub_t for t in r], sig, sig_style, A, hemi)
     # data table
     if vert is None:
         hd = ['index', 'region', 'hemisphere', 'value', 'color_hex']; raw = _quiet(A.align, values, hemi, hemi_order) if values is not None else reg
@@ -515,7 +585,7 @@ def plot_brain(values=None, atlas='dk', *, mesh='fsaverage', surface=None, infla
 
     def html():
         from .interactive import plot_interactive
-        return plot_interactive(values if vert is None else vert, atlas, mesh=mesh, surface=surface, cmap=CM, vmin=None if NORM is None else NORM.vmin, vmax=None if NORM is None else NORM.vmax, hemi_order=hemi_order, hemi=hemi,
+        return plot_interactive(values if vert is None else vert, atlas, mesh=mesh, surface=surface, inflate=inflate, cmap=CM, norm=NORM, hemi_order=hemi_order, hemi=hemi,
                                 threshold=threshold, title=title, cbar_label=cbar_label, colors=colors, theme='dark' if sum(to_rgb(st['background'])) < 1.5 else 'light')
     out = BrainFigure(fig, rows, hd, dict(atlas=getattr(A, 'name', None), mesh=S.mesh, surface=S.kind, style=st['name'], titles=titles, mm_per_mm=scale, vmin=getattr(NORM, 'vmin', None), vmax=getattr(NORM, 'vmax', None)), dpi, transparent, html)
     out.tiles = [t for r in tiles + sub_t for t in r]; out.lut = lut
@@ -551,7 +621,7 @@ def plot_subcortex(values=None, atlas='aseg', *, style='studio', style_kw=None, 
     (sampled on the structure surfaces) or None (atlas colours). ``cortex=True``
     wraps the structures in a translucent fsaverage cortex.
     """
-    st = get_style(style, **(style_kw or {})); st['sulc'] = 0.
+    hemi = hemi_key(hemi); _check_sig_style(sig_style); st = get_style(style, **(style_kw or {})); st['sulc'] = 0.
     for k, v in dict(border_color=boundary_color, border_alpha=boundary_alpha, nan=nan_color, background=background).items():
         if v is not None: st[k] = v
     A = load_atlas(atlas)
@@ -565,14 +635,16 @@ def plot_subcortex(values=None, atlas='aseg', *, style='studio', style_kw=None, 
         pool = scalar
     else: reg = pool = _prep(values, A, hemi, hemi_order, threshold)
     own = values is None or colors is not None; NORM = CM = None
-    if own: cols = A.colors if colors is None else np.array([to_rgb(c) for c in colors])
-    else: NORM = norm or make_norm(pool, vmin, vmax, center, symmetric, robust); CM = pick_cmap(cmap, pool, symmetric)
+    if scalar is not None and colors is not None: raise ValueError('colors gives one colour per region; for volume data use cmap')
+    if own: cols = region_colors(A, colors, st['nan'])
+    else: NORM, CM = make_scale(pool, cmap, norm, vmin, vmax, center, symmetric, robust)
     fn = (lambda x: CM(NORM(x))) if CM is not None else None; lut = np.zeros((n + 1, 4))
     if scalar is None: lut[1:] = np.c_[cols, np.ones(n)] if own else np.where(np.isfinite(reg)[:, None], CM(NORM(np.where(np.isfinite(reg), reg, NORM.vmin))), 0)
     sig, pv = _sig(pvalues, significant, alpha_level, A, hemi, hemi_order)
     if sig is not None and 'fade' in sig_style: f = ~sig & (lut[1:, 3] > 0); lut[1:][f, :3] = .3 * lut[1:][f, :3] + .7 * np.array(to_rgb(st['nan']))
     P = sub_parts(A.name, only=None if show_missing or own or scalar is not None else set(np.flatnonzero(np.isfinite(reg)) + 1), scalar=scalar)
-    if hemi in ('L', 'R'): P = {hemi: P[hemi]}
+    if hemi in ('L', 'R'): P = {h: p for h, p in P.items() if h == hemi}
+    if not P: raise ValueError('no structure to draw: every value is missing')
     sh = None
     if cortex:
         if st['vector']: raise ValueError('cortex=True needs a rendered style')
@@ -586,6 +658,7 @@ def plot_subcortex(values=None, atlas='aseg', *, style='studio', style_kw=None, 
     with mpl.rc_context(RC):
         fig, scale = compose(tiles, st, width_mm=width_mm, height_mm=height_mm, dpi=dpi, title=title, colorbar=cb, hemi_labels=hemi_labels, view_labels=view_labels, font_size=font_size, gap_mm=gap_mm, row_gap_mm=row_gap_mm,
                              margin_mm=margin_mm, background=st['background'], draw_tile=draw, zoom=zoom, legend=legend)
+    _check_stars([t for r in tiles for t in r], sig, sig_style, A, hemi)
     if scalar is None:
         hd = ['index', 'region', 'hemisphere', 'value', 'color_hex']; raw = _quiet(A.align, values, hemi, hemi_order) if values is not None else reg
         rows = [[i + 1, r['name'], r['hemi'], '' if not np.isfinite(raw[i]) else float(raw[i]), mpl.colors.to_hex(lut[i + 1, :3]) if lut[i + 1, 3] else ''] for i, r in enumerate(A.table)]
@@ -597,7 +670,7 @@ def plot_subcortex(values=None, atlas='aseg', *, style='studio', style_kw=None, 
     def html():
         from .interactive import plot_interactive_subcortex
         if scalar is not None: raise ValueError('interactive export of subcortical volumes is not available; pass region values')
-        return plot_interactive_subcortex(values, atlas, cmap=CM, vmin=None if NORM is None else NORM.vmin, vmax=None if NORM is None else NORM.vmax, hemi=hemi, hemi_order=hemi_order, title=title, cbar_label=cbar_label, colors=colors, threshold=threshold,
+        return plot_interactive_subcortex(values, atlas, cmap=CM, norm=NORM, hemi=hemi, hemi_order=hemi_order, title=title, cbar_label=cbar_label, colors=colors, threshold=threshold,
                                           cortex=cortex, theme='dark' if sum(to_rgb(st['background'])) < 1.5 else 'light')
     out = BrainFigure(fig, rows, hd, dict(atlas=A.name, style=st['name'], titles=titles, vmin=getattr(NORM, 'vmin', None), vmax=getattr(NORM, 'vmax', None)), dpi, transparent, html); out.tiles = [t for r in tiles for t in r]; out.lut = lut
     if save:

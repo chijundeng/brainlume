@@ -125,6 +125,14 @@ def _read_surf(p):
     return nib.freesurfer.read_geometry(p)[:2]
 
 
+def _same_triangles(mesh, h, f):
+    """True if ``f`` has the triangles of the named mesh, whatever their order. Equal vertex counts are not enough: fs_LR 164k also has 163,842."""
+    d = fslr_arrays() if mesh == 'fslr32k' else fsaverage_arrays(); g = d[f'{h}_' + {'fsaverage5': 'faces5', 'fsaverage6': 'faces6'}.get(mesh, 'faces')]
+    if len(f) != len(g): return False
+    a, b = np.sort(np.asarray(f, np.int64), 1), np.sort(g.astype(np.int64), 1)
+    return np.array_equal(a[np.lexsort(a.T)], b[np.lexsort(b.T)])
+
+
 def load_surface(mesh='fsaverage', kind='pial', inflate=0.0, ao=True):
     """Load a surface.
 
@@ -144,6 +152,7 @@ def load_surface(mesh='fsaverage', kind='pial', inflate=0.0, ao=True):
             ms.append(Mesh(v, f, cached_ao(v, f) if ao else None))
         n = len(ms[0].v)
         base = {163842: 'fsaverage', 40962: 'fsaverage6', 10242: 'fsaverage5', 32492: 'fslr32k'}.get(n, 'custom')
+        if base != 'custom' and not all(_same_triangles(base, h, m.f) for h, m in zip(('lh', 'rh'), ms)): base = 'custom'
         return Surface(base, 'custom:' + os.path.basename(str(mesh[0])), *ms)
     return _load(canonical_mesh(mesh), kind, round(float(inflate), 3), ao)
 
@@ -171,6 +180,8 @@ def _load(mesh, kind, inflate, ao):
         f = d[f'{h}_{fkey}'].astype(np.int64)
         if kind == 'flat':
             f = f[np.isfinite(v[f]).all((1, 2))]
+            if n < 163842:       # coarse triangles can span the cuts, which are one fine vertex wide
+                e = np.stack([np.linalg.norm(v[f[:, i]] - v[f[:, (i + 1) % 3]], axis=1) for i in range(3)]).max(0); f = f[e < 4 * np.median(e)]
             # rotate the patch so that anterior/superior follow the lateral view as closely as possible
             ref = d[f'{h}_inflated'][:n]
             ok = np.isfinite(v[:, 0])

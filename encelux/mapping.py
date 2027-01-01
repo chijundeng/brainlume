@@ -15,7 +15,8 @@ M305_152 = np.array([[.9975, -.0073, .0176, -.0429], [.0146, 1.0009, -.0024, 1.5
 
 def _load_img(img):
     import nibabel as nib
-    img = nib.load(str(img)) if not hasattr(img, 'affine') else img
+    import os
+    img = nib.load(os.path.expanduser(str(img))) if not hasattr(img, 'affine') else img
     d = np.asanyarray(img.dataobj, dtype=float)
     d = np.squeeze(d)
     if d.ndim != 3: raise ValueError(f'expected one 3D volume, got shape {d.shape}; pick a frame first')
@@ -134,7 +135,8 @@ def surface_to_surface(data, src, dst, kind='metric'):
     src, dst = canonical_mesh(src), canonical_mesh(dst); out = {}
     for h, H in (('lh', 'L'), ('rh', 'R')):
         x = np.asarray(data[H]); idx, w = _weights(src, dst, h)
-        if len(x) <= idx.max(): raise ValueError(f'data has {len(x)} vertices, not a {src} mesh')
+        n = 32492 if src == 'fslr32k' else N_FSAVERAGE.get(src, 163842)
+        if len(x) != n: raise ValueError(f'data has {len(x)} vertices, but {src} has {n}')
         if kind == 'label':
             y = x[idx]; s = np.stack([(w * (y == y[:, [k]])).sum(1) for k in range(3)], 1)
             out[H] = y[np.arange(len(y)), s.argmax(1)]

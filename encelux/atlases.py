@@ -18,6 +18,13 @@ ALIASES = {'desikan': 'dk', 'aparc': 'dk', 'dk68': 'dk', 'desikankilliany': 'dk'
 SIDE = {'l': 'L', 'lh': 'L', 'left': 'L', 'r': 'R', 'rh': 'R', 'right': 'R'}
 
 
+def hemi_key(h):
+    """'L', 'R' or None (both) from any common spelling; anything else raises."""
+    if h is None or str(h).lower() in ('both', 'b', 'lr'): return None
+    if str(h).lower() not in SIDE: raise ValueError(f"hemi is 'L', 'R' or None (both), not {h!r}")
+    return SIDE[str(h).lower()]
+
+
 def split_hemi(name):
     """'ctx-lh-bankssts', 'L_bankssts', 'bankssts_L', 'Left-Caudate' -> (hemi or None, bare name)."""
     s = re.sub(r'^ctx[-_.]', '', str(name).strip(), flags=re.I)
@@ -35,6 +42,14 @@ def _bare(s):
     return s
 
 
+def _row_order(keys):
+    """Order of integer-keyed values: by key if the keys are 0..n-1 or 1..n in any order, by position if they increase (a filtered table)."""
+    k = np.asarray(keys, int); n = len(k); o = np.argsort(k, kind='stable')
+    if n and np.array_equal(k[o] - k.min(), np.arange(n)) and k.min() in (0, 1): return o
+    if (np.diff(k) > 0).all() or (n % 2 == 0 and (k[:n // 2] == k[n // 2:]).all() and (np.diff(k[:n // 2]) > 0).all()): return np.arange(n)      # the second case is two hemispheres stacked
+    raise ValueError('the values have shuffled integer keys, so their region order is unclear; use region names as the index or pass a plain vector in atlas order')
+
+
 class Atlas:
     """A parcellation.
 
@@ -43,7 +58,8 @@ class Atlas:
     (medial wall / unknown).
     """
 
-    def __init__(self, name, table, lh=None, rh=None, desc='', cite='', native=None, subcortex=None, mesh='fsaverage'):
+    def __init__(self, name, table, lh=None, rh=None, desc='', cite='', native=None, subcortex=None, mesh='fsaverage', bundled=False):
+        self.bundled = bundled         # a user atlas may share a name with a bundled one
         self.name, self.table, self.desc, self.cite = name, table, desc, cite
         self.lh, self.rh = lh, rh
         self.native, self.subcortex, self.mesh = native, subcortex, mesh
@@ -90,7 +106,7 @@ class Atlas:
                 return _unc_native(self.name, m[4:])
             return {'L': self.lh, 'R': self.rh}
         if m == 'fslr32k':
-            return _to_fslr(self.name) if self.name in _bundled() else _resample_fslr(self)
+            return _to_fslr(self.name) if self.bundled else _resample_fslr(self)
         raise ValueError(f'no known correspondence between {self.name} and a custom mesh with {surface.n} vertices; '
                          'build one with Atlas.from_annot or Atlas.from_arrays')
 
@@ -101,12 +117,16 @@ class Atlas:
         ``values`` may be a vector in atlas order or anything keyed by region
         name (dict, pandas Series). Wrong lengths and unknown names raise.
         """
-        n = len(self)
-        if hasattr(values, 'items') and not hasattr(values, 'columns'):
+        n = len(self); hemi = hemi_key(hemi)
+        if hasattr(values, 'columns'):
+            if len(values.columns) != 1: raise ValueError(f'got a table with {len(values.columns)} columns; pass one of them, e.g. df.set_index("region")["value"]')
+            values = values.iloc[:, 0]
+        if hasattr(values, 'items'):
             keys = list(values.keys())
             if len(keys) and not all(isinstance(k, (int, np.integer)) for k in keys):
+                if len(set(keys)) < len(keys): raise ValueError(f'region names occur more than once: {sorted({str(k) for k in keys if keys.count(k) > 1})[:5]}')
                 return self._by_name(dict(values.items()), hemi)
-            values = np.asarray(list(values.values()) if isinstance(values, dict) else values, float)
+            values = np.asarray(list(values.values()) if isinstance(values, dict) else values, float)[_row_order(keys)]
         x = np.asarray(values, float).squeeze()
         if x.ndim != 1: raise ValueError(f'expected a vector, got shape {np.shape(values)}')
         out = np.full(n, np.nan); H = self.hemis; C = self.is_cortex
@@ -154,6 +174,8 @@ class Atlas:
         """Integer label per vertex. Region order = sorted ids of LH, then of RH; 0 and negatives = none.
 
         If the same id occurs in both hemispheres it becomes two regions.
+        163,842 labels per side are read as fsaverage. The fs_LR 164k mesh has the same number of vertices but
+        another order: resample such labels to fs_LR 32k or fsaverage first.
         """
         lh, rh = np.asarray(lh).astype(int), np.asarray(rh).astype(int)
         t = []; L = []
@@ -277,10 +299,10 @@ def load_atlas(name) -> Atlas:
 def _load_atlas(n):
     if n in _bundled():
         z = _npz(str(DATA / 'atlases' / f'{n}.npz')); m = json.loads(str(z['meta']))
-        return Atlas(n, m['table'], z['lh'].astype(int), z['rh'].astype(int), m['desc'], m['cite'], m.get('native'), m.get('subcortex'))
+        return Atlas(n, m['table'], z['lh'].astype(int), z['rh'].astype(int), m['desc'], m['cite'], m.get('native'), m.get('subcortex'), bundled=True)
     if n in _bundled_sub():
         with np.load(DATA / 'subcortex' / f'{n}.npz') as z: m = json.loads(str(z['meta']))
-        return Atlas(n, m['table'], desc=m['desc'], cite=m['cite'], subcortex=n)
+        return Atlas(n, m['table'], desc=m['desc'], cite=m['cite'], subcortex=n, bundled=True)
     f, desc, cite = UNC_ATLASES[n]
     have = [a for a in UNC_AGES if unc_path(a).exists()]
     if not have: _unc_arrays('01')

@@ -86,7 +86,7 @@ _CW = {}
 
 
 def label_weights(p):
-    k = (len(p.f), hash(p.lab.tobytes()))
+    k = (hash(np.ascontiguousarray(p.f).tobytes()), hash(p.lab.tobytes()))        # the corner order matters, not only the number of triangles
     if k not in _CW:
         if len(_CW) > 12: _CW.clear()
         _CW[k] = corner_weights(p.f, p.lab)

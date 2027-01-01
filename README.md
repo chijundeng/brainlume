@@ -118,18 +118,37 @@ MNI152 volumes go through Registration Fusion (RF-ANTs) instead of a plain overl
 - `unc_wang6`, `unc_wang17`: the files store colour codes, not region numbers. Regions are numbered by ascending code (`native_id` in the table), which is not the numbering in the manual's figure.
 - `par_Wang300` in the V1.11 VTK files holds about 18,500 distinct values, not 300 parcels, and is left out.
 
+## Changes that can alter a figure
+
+**0.1.2**
+
+- Signed data drawn without a `cmap` now get a colour range centred on zero, so the middle colour means zero. Before, it was the middle of the range. `center` is also kept when all values lie on one side of it.
+- HTML pages saved from a figure keep `center` and `norm`. Before, they used a plain linear scale, so their colours could differ from the figure.
+- `hemi='lh'`, `'left'` or `'both'` work like `'L'`, `'R'` and `None`. Before, they gave a wrong colour range.
+- A pandas Series or dict with integer keys, and a one-column DataFrame, are matched by index instead of by position. Before, a sorted table was drawn on the wrong regions.
+- `encelux plot` no longer drops the first region of a CSV without a header, and stops at cells that are not numbers and at repeated regions.
+- Surface files are treated as fsaverage or fs_LR only if their triangles match, not just their vertex count (fs_LR 164k and fsaverage both have 163,842 vertices).
+- A user atlas with the name of a bundled one keeps its own labels on fs_LR.
+- `plot_many` computes the shared range from the values that are drawn, and uses `norm` if given.
+- Colour-bar ticks outside the range are left out instead of being placed at the end, and labels are within 1% of the tick. A warning names significant regions whose star does not fit.
+- Flat maps on fsaverage5 and fsaverage6 no longer have triangles across the cuts.
+
+**0.1.1**
+
+- In 0.1.0, `schaefer100_17n` to `schaefer1000_17n` loaded the 7-network atlas of the same size. Values given as a plain vector in the 17-network order were drawn on the wrong regions. If you used a `_17n` atlas with 0.1.0, please update and redraw those figures. All other atlases, including the 7-network Schaefer atlases, were not affected.
+
 ## Citation
 
 If you use encelux in your work, please cite the package and the version you used:
 
-> Deng, C. (2027). *encelux: visualization of regional, vertex-wise and volumetric brain data on the cortical surface and in subcortical structures* (Version 0.1.1) [Computer software]. Zenodo. https://doi.org/10.5281/zenodo.25864941
+> Deng, C. (2027). *encelux: visualization of regional, vertex-wise and volumetric brain data on the cortical surface and in subcortical structures* (Version 0.1.2) [Computer software]. Zenodo. https://doi.org/10.5281/zenodo.25864941
 
 ```bibtex
 @software{deng_encelux_2027,
   author  = {Deng, Chijun},
   title   = {encelux: visualization of regional, vertex-wise and volumetric brain data on the cortical surface and in subcortical structures},
   year    = {2027},
-  version = {0.1.1},
+  version = {0.1.2},
   publisher = {Zenodo},
   doi     = {10.5281/zenodo.25864941},
   url     = {https://github.com/chijundeng/encelux}
@@ -137,8 +156,6 @@ If you use encelux in your work, please cite the package and the version you use
 ```
 
 This DOI stands for all versions and always leads to the newest one; each version also has its own DOI on that page.
-
-**Fixed in 0.1.1:** in 0.1.0, `schaefer100_17n` to `schaefer1000_17n` loaded the 7-network atlas of the same size. Values given as a plain vector in the 17-network order were drawn on the wrong regions. If you used a `_17n` atlas with 0.1.0, please update and redraw those figures. All other atlases, including the 7-network Schaefer atlases, were not affected.
 
 Please also cite the atlases, surfaces and mapping methods behind your figure. They are listed below, and `bl.list_atlases()` prints the reference for each atlas.
 
