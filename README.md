@@ -1,5 +1,7 @@
 # encelux
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25864941.svg)](https://doi.org/10.5281/zenodo.25864941)
+
 encelux is a Python package for plotting brain data on cortical surfaces and subcortical structures. It maps region values, vertex values or NIfTI volumes onto the adult fsaverage and fs_LR surfaces or the UNC infant surfaces (1 to 72 months), and draws them as static or interactive figures.
 
 - **Input:** one value per atlas region (vector, dict or pandas Series), vertex data, or an MNI152 volume
@@ -120,7 +122,7 @@ MNI152 volumes go through Registration Fusion (RF-ANTs) instead of a plain overl
 
 If you use encelux in your work, please cite the package and the version you used:
 
-> Deng, C. (2027). *encelux: visualization of regional, vertex-wise and volumetric brain data on the cortical surface and in subcortical structures* (Version 0.1.0) [Computer software]. https://github.com/chijundeng/encelux
+> Deng, C. (2027). *encelux: visualization of regional, vertex-wise and volumetric brain data on the cortical surface and in subcortical structures* (Version 0.1.0) [Computer software]. Zenodo. https://doi.org/10.5281/zenodo.25864942
 
 ```bibtex
 @software{deng_encelux_2027,
@@ -128,9 +130,13 @@ If you use encelux in your work, please cite the package and the version you use
   title   = {encelux: visualization of regional, vertex-wise and volumetric brain data on the cortical surface and in subcortical structures},
   year    = {2027},
   version = {0.1.0},
+  publisher = {Zenodo},
+  doi     = {10.5281/zenodo.25864942},
   url     = {https://github.com/chijundeng/encelux}
 }
 ```
+
+This DOI is for version 0.1.0. [10.5281/zenodo.25864941](https://doi.org/10.5281/zenodo.25864941) stands for all versions and always leads to the newest one.
 
 Please also cite the atlases, surfaces and mapping methods behind your figure. They are listed below, and `bl.list_atlases()` prints the reference for each atlas.
 
