@@ -8,7 +8,17 @@ version = "0.1.0"
 description = "Visualizing regional, vertex-wise and volumetric (NIfTI) brain data on the cortical surface and in subcortical structures"
 readme = "README.md"
 requires-python = ">=3.9"
-license = { file = "LICENSE" }
+license = { text = "MIT (code only); bundled atlases and surfaces keep their authors' terms, see LICENSE" }
+authors = [{ name = "Chijun Deng" }]
+keywords = ["neuroimaging", "brain atlas", "cortical surface", "subcortical structures", "visualization"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Science/Research",
+    "Programming Language :: Python :: 3",
+    "Operating System :: OS Independent",
+    "Topic :: Scientific/Engineering :: Visualization",
+    "Topic :: Scientific/Engineering :: Medical Science Apps.",
+]
 dependencies = ["numpy>=1.24", "scipy>=1.10", "matplotlib>=3.7", "nibabel>=5"]
 
 [project.optional-dependencies]
@@ -17,6 +27,7 @@ volume = ["scikit-image"]
 test = ["pytest", "pandas", "vtk", "playwright"]
 
 [project.urls]
+Homepage = "https://github.com/chijundeng/encelux"
 Repository = "https://github.com/chijundeng/encelux"
 
 [project.scripts]

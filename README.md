@@ -7,15 +7,17 @@ encelux is a Python package for plotting brain data on cortical surfaces and sub
 - **Styles:** six 3D-rendered and three vector styles, with any matplotlib or seaborn colour map
 - **Output:** PNG, TIFF, SVG and PDF at a set printed size and resolution, or a self-contained interactive HTML page; the plotted values are saved as CSV
 
-![styles](docs/styles.png)
+![styles](https://raw.githubusercontent.com/chijundeng/encelux/main/docs/styles.png)
 
 `holo`, `midnight` and `blueprint` have a dark background by default and are shown here with `background='white'`, dark text and a light medial wall.
 
 ## Install
 
 ```bash
-pip install git+https://github.com/chijundeng/encelux.git
+pip install encelux
 ```
+
+For the latest development version: `pip install git+https://github.com/chijundeng/encelux.git`.
 
 It needs Python 3.9+, numpy, scipy, matplotlib and nibabel. There is no OpenGL, so it also runs on a cluster. For infant surfaces, download the [UNC 4D Infant Cortical Surface Atlas](https://www.nitrc.org/projects/infantsurfatlas/) (V1.11, VTK format) and import it once:
 
@@ -47,13 +49,13 @@ encelux plot values.csv fig.png fig.svg fig.html --atlas dk --style blender --sy
 
 | Vector, with FDR-significant regions marked | Subcortex inside the cortex |
 |---|---|
-| ![vector](docs/vector.png) | ![subcortex](docs/subcortex.png) |
+| ![vector](https://raw.githubusercontent.com/chijundeng/encelux/main/docs/vector.png) | ![subcortex](https://raw.githubusercontent.com/chijundeng/encelux/main/docs/subcortex.png) |
 | **NIfTI map on the inflated surface** | **Infant surfaces at 1, 12 and 72 months, true relative size** |
-| ![volume](docs/volume.png) | ![infant](docs/infant.png) |
+| ![volume](https://raw.githubusercontent.com/chijundeng/encelux/main/docs/volume.png) | ![infant](https://raw.githubusercontent.com/chijundeng/encelux/main/docs/infant.png) |
 
 The interactive HTML page rotates, zooms, inflates, splits the hemispheres, switches between all matplotlib and seaborn colour maps (with a flip button), rescales the range, dims the lighting down to exact colours, and names the region under the cursor. It is one file and works offline.
 
-![viewer](docs/viewer.png)
+![viewer](https://raw.githubusercontent.com/chijundeng/encelux/main/docs/viewer.png)
 
 ## Region order
 
@@ -169,8 +171,8 @@ We also thank everyone who made the surfaces, atlases and data openly available.
 | Autism effect sizes in the figures | van Rooij et al. 2018, *American Journal of Psychiatry* 175:359-369, [doi](https://doi.org/10.1176/appi.ajp.2017.17010100) |
 | Task-fMRI example | [NeuroVault](https://neurovault.org) image 10426, distributed with [nilearn](https://nilearn.github.io) |
 
-The files came from FreeSurfer, [CBIG](https://github.com/ThomasYeoLab/CBIG), [Connectome Mapper 3](https://github.com/connectomicslab/connectomemapper3), [ggsegGlasser](https://github.com/ggsegverse/ggsegGlasser), [hcp_utils](https://pypi.org/project/hcp-utils/), [subParcellation](https://github.com/RafaelRomeroGarcia/subParcellation) and the Brainnetome Center; [DATA_SOURCES.md](DATA_SOURCES.md) lists which file each atlas uses. The seaborn colour maps are by Michael Waskom (BSD-3-Clause). encelux is built on numpy, scipy, matplotlib and nibabel.
+The files came from FreeSurfer, [CBIG](https://github.com/ThomasYeoLab/CBIG), [Connectome Mapper 3](https://github.com/connectomicslab/connectomemapper3), [ggsegGlasser](https://github.com/ggsegverse/ggsegGlasser), [hcp_utils](https://pypi.org/project/hcp-utils/), [subParcellation](https://github.com/RafaelRomeroGarcia/subParcellation) and the Brainnetome Center; [DATA_SOURCES.md](https://github.com/chijundeng/encelux/blob/main/DATA_SOURCES.md) lists which file each atlas uses. The seaborn colour maps are by Michael Waskom (BSD-3-Clause). encelux is built on numpy, scipy, matplotlib and nibabel.
 
 ## Data and license
 
-The MIT licence covers the code only. The bundled atlases and surfaces keep their authors' terms and must be cited; some are non-commercial or share-alike. [DATA_SOURCES.md](DATA_SOURCES.md) lists the terms of each and [LICENSE](LICENSE) has the texts. `bl.list_atlases()` gives the reference for each atlas. The figures here show published ENIGMA case-control effect sizes for autism and NeuroVault image 10426. The infant panel puts the same ENIGMA values on infant surfaces only to show the display; they are not infant results.
+The MIT licence covers the code only. The bundled atlases and surfaces keep their authors' terms and must be cited; some are non-commercial or share-alike. [DATA_SOURCES.md](https://github.com/chijundeng/encelux/blob/main/DATA_SOURCES.md) lists the terms of each and [LICENSE](https://github.com/chijundeng/encelux/blob/main/LICENSE) has the texts. `bl.list_atlases()` gives the reference for each atlas. The figures here show published ENIGMA case-control effect sizes for autism and NeuroVault image 10426. The infant panel puts the same ENIGMA values on infant surfaces only to show the display; they are not infant results.
