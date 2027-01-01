@@ -1,17 +1,34 @@
-# encelux
+<h1 align="center">encelux</h1>
 
-[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25864941.svg)](https://doi.org/10.5281/zenodo.25864941)
+<p align="center">Plot brain data on the cortical surface and in subcortical structures</p>
 
-encelux is a Python package for plotting brain data on cortical surfaces and subcortical structures. It maps region values, vertex values or NIfTI volumes onto the adult fsaverage and fs_LR surfaces or the UNC infant surfaces (1 to 72 months), and draws them as static or interactive figures.
+<p align="center">
+<a href="https://pypi.org/project/encelux/"><img src="https://img.shields.io/pypi/v/encelux?color=2F6694&label=PyPI" alt="PyPI version"></a>
+<img src="https://img.shields.io/badge/Python-3.9%2B-2F6694" alt="Python 3.9 or later">
+<a href="https://github.com/chijundeng/encelux/blob/main/LICENSE"><img src="https://img.shields.io/badge/code-MIT-2F6694" alt="Code licence: MIT"></a>
+<a href="https://doi.org/10.5281/zenodo.25864941"><img src="https://img.shields.io/badge/DOI-10.5281%2Fzenodo.25864941-2F6694" alt="DOI 10.5281/zenodo.25864941"></a>
+</p>
 
-- **Input:** one value per atlas region (vector, dict or pandas Series), vertex data, or an MNI152 volume
-- **Atlases:** Desikan-Killiany and its subdivisions, Destrieux, Schaefer, Yeo, HCP-MMP1, Brainnetome, Brodmann, and subcortical, thalamic and cerebellar atlases; or your own
-- **Styles:** six 3D-rendered and three vector styles, with any matplotlib or seaborn colour map
-- **Output:** PNG, TIFF, SVG and PDF at a set printed size and resolution, or a self-contained interactive HTML page; the plotted values are saved as CSV
+<p align="center"><img src="https://raw.githubusercontent.com/chijundeng/encelux/main/docs/banner.png" width="100%" alt="Region values, an atlas, subcortical structures inside the cortex, and a functional MRI map"></p>
 
-![styles](https://raw.githubusercontent.com/chijundeng/encelux/main/docs/styles.png)
+<p align="center">
+<a href="https://github.com/chijundeng/encelux#install">Install</a> &nbsp;·&nbsp;
+<a href="https://github.com/chijundeng/encelux#quick-start">Quick start</a> &nbsp;·&nbsp;
+<a href="https://github.com/chijundeng/encelux#gallery">Gallery</a> &nbsp;·&nbsp;
+<a href="https://github.com/chijundeng/encelux#atlases">Atlases</a> &nbsp;·&nbsp;
+<a href="https://github.com/chijundeng/encelux#options">Options</a> &nbsp;·&nbsp;
+<a href="https://github.com/chijundeng/encelux#accuracy">Accuracy</a> &nbsp;·&nbsp;
+<a href="https://github.com/chijundeng/encelux#citation">Citation</a>
+</p>
 
-`holo`, `midnight` and `blueprint` have a dark background by default and are shown here with `background='white'`, dark text and a light medial wall.
+encelux maps region values, vertex values or NIfTI volumes onto the adult fsaverage and fs_LR surfaces or the UNC infant surfaces (1 to 72 months), and draws them as static or interactive figures.
+
+| | What it handles |
+|---|---|
+| **Input** | one value per atlas region (vector, dict or pandas Series), vertex data, or an MNI152 volume |
+| **Atlases** | 44 cortical, subcortical, thalamic and cerebellar atlases, 6 more for infants, or your own |
+| **Styles** | six 3D-rendered and three vector styles, with any matplotlib or seaborn colour map |
+| **Output** | PNG, TIFF, SVG and PDF at a set printed size, or an interactive HTML page; the plotted values are saved as CSV |
 
 ## Install
 
@@ -19,22 +36,35 @@ encelux is a Python package for plotting brain data on cortical surfaces and sub
 pip install encelux
 ```
 
-For the latest development version: `pip install git+https://github.com/chijundeng/encelux.git`.
+It needs Python 3.9+, numpy, scipy, matplotlib and nibabel. There is no OpenGL, so it also runs on a cluster.
 
-It needs Python 3.9+, numpy, scipy, matplotlib and nibabel. There is no OpenGL, so it also runs on a cluster. For infant surfaces, download the [UNC 4D Infant Cortical Surface Atlas](https://www.nitrc.org/projects/infantsurfatlas/) (V1.11, VTK format) and import it once:
+<details>
+<summary>Infant surfaces and development version</summary>
+
+For infant surfaces, download the [UNC 4D Infant Cortical Surface Atlas](https://www.nitrc.org/projects/infantsurfatlas/) (V1.11, VTK format) and import it once:
 
 ```bash
 encelux import-unc /path/to/UNC-Infant-Cortical-Surface-Atlas_V1.11
 ```
+
+For the latest development version: `pip install git+https://github.com/chijundeng/encelux.git`.
+
+</details>
 
 ## Quick start
 
 ```python
 import encelux as bl
 
-f = bl.plot_brain(d, 'dk', symmetric=True, cbar_label="Cohen's d")        # 68 values or a dict of names
-f.save('fig.png'); f.save('fig.svg'); f.save('fig.html')                  # also writes fig_data.csv
+f = bl.plot_brain(d, 'dk', symmetric=True, cbar_label="Cohen's d")   # 68 values or a dict of names
+f.save('fig.png')                                                    # also writes fig_data.csv
+f.save('fig.svg')
+f.save('fig.html')
+```
 
+More examples:
+
+```python
 bl.plot_brain(x, 'schaefer400', style='blender', layout='full', width_mm=179)
 bl.plot_brain('zmap.nii.gz', 'dk', surface='inflated', threshold=3)       # MNI152 volume
 bl.plot_brain(x, 'hcpmmp', style='flat', width_mm=89).save('fig.svg')     # every region is one named path
@@ -49,15 +79,83 @@ From the shell, with a CSV of `region,value`:
 encelux plot values.csv fig.png fig.svg fig.html --atlas dk --style blender --symmetric
 ```
 
-| Vector, with FDR-significant regions marked | Subcortex inside the cortex |
+## Gallery
+
+<table>
+<tr>
+<td width="50%" align="center"><img src="https://raw.githubusercontent.com/chijundeng/encelux/main/docs/vector.png" width="100%" alt="Vector figure with significant regions marked"><br><sub><b>Vector paths</b>, FDR-significant regions marked</sub></td>
+<td width="50%" align="center"><img src="https://raw.githubusercontent.com/chijundeng/encelux/main/docs/subcortex.png" width="100%" alt="Subcortical structures inside a translucent cortex"><br><sub><b>Subcortex</b> inside the cortex</sub></td>
+</tr>
+<tr>
+<td width="50%" align="center"><img src="https://raw.githubusercontent.com/chijundeng/encelux/main/docs/volume.png" width="100%" alt="NIfTI map on the inflated surface"><br><sub><b>NIfTI map</b> on the inflated surface</sub></td>
+<td width="50%" align="center"><img src="https://raw.githubusercontent.com/chijundeng/encelux/main/docs/viewer.png" width="100%" alt="Interactive HTML page"><br><sub><b>Interactive page</b>, one HTML file that works offline</sub></td>
+</tr>
+</table>
+
+The interactive page rotates, zooms, inflates, splits the hemispheres, switches between colour maps, rescales the range, dims the lighting down to exact colours, and names the region under the cursor.
+
+### Styles
+
+<p align="center"><img src="https://raw.githubusercontent.com/chijundeng/encelux/main/docs/styles.png" width="100%" alt="The nine drawing styles"></p>
+
+`holo`, `midnight` and `blueprint` have a dark background by default and are shown here with `background='white'`, dark text and a light medial wall.
+
+### Infant surfaces
+
+<p align="center"><img src="https://raw.githubusercontent.com/chijundeng/encelux/main/docs/infant.png" width="85%" alt="Infant surfaces at 1, 12 and 72 months"></p>
+
+Surfaces at 1, 12 and 72 months, at their true relative size. The values are the adult ENIGMA values used in the other examples, placed here only to show the display; they are not infant results.
+
+## Atlases
+
+The number is the count of regions in both hemispheres. Colours only tell regions apart. `encelux atlases` lists them all, and `bl.load_atlas('dk').to_frame()` shows the regions of one.
+
+### Cortex
+
+<p align="center"><img src="https://raw.githubusercontent.com/chijundeng/encelux/main/docs/atlas_cortex.png" width="100%" alt="Twelve cortical atlases"></p>
+
+| Atlas | Name in encelux |
 |---|---|
-| ![vector](https://raw.githubusercontent.com/chijundeng/encelux/main/docs/vector.png) | ![subcortex](https://raw.githubusercontent.com/chijundeng/encelux/main/docs/subcortex.png) |
-| **NIfTI map on the inflated surface** | **Infant surfaces at 1, 12 and 72 months, true relative size** |
-| ![volume](https://raw.githubusercontent.com/chijundeng/encelux/main/docs/volume.png) | ![infant](https://raw.githubusercontent.com/chijundeng/encelux/main/docs/infant.png) |
+| Desikan-Killiany | `dk`; with 15 subcortical structures `dk83`; subdivided `dk308` |
+| Destrieux | `destrieux` |
+| HCP-MMP1 | `hcpmmp` |
+| Brainnetome | `brainnetome` (210 cortical and 36 subcortical regions) |
+| Yeo networks | `yeo7`, `yeo17` |
+| Brodmann (PALS-B12) | `brodmann` |
+| Lausanne | `lausanne114`, `lausanne216`, `lausanne446`, `lausanne1002` |
 
-The interactive HTML page rotates, zooms, inflates, splits the hemispheres, switches between all matplotlib and seaborn colour maps (with a flip button), rescales the range, dims the lighting down to exact colours, and names the region under the cursor. It is one file and works offline.
+### Schaefer
 
-![viewer](https://raw.githubusercontent.com/chijundeng/encelux/main/docs/viewer.png)
+<p align="center"><img src="https://raw.githubusercontent.com/chijundeng/encelux/main/docs/atlas_schaefer.png" width="100%" alt="Schaefer atlases with 100 to 1,000 regions"></p>
+
+`schaefer100` to `schaefer1000` use the 7-network order. Add `_17n` for the 17-network order, for example `schaefer200_17n`. The regions are the same; their order and names differ.
+
+### Subcortex, thalamus and cerebellum
+
+<p align="center"><img src="https://raw.githubusercontent.com/chijundeng/encelux/main/docs/atlas_subcortex.png" width="100%" alt="Eleven subcortical, thalamic and cerebellar atlases"></p>
+
+| Atlas | Name in encelux |
+|---|---|
+| FreeSurfer aseg | `aseg`; with ventral diencephalon, ventricles, cerebellum and brainstem `aseg_full` |
+| Melbourne Subcortex Atlas | `tian_s1`, `tian_s2`, `tian_s3`, `tian_s4` |
+| CIT168 | `cit168` |
+| Brainnetome | `brainnetome_sub` |
+| Thalamus | `thalamus_hcp`, `thalamus_thomas` |
+| Cerebellum | `suit` |
+
+### Infant
+
+<p align="center"><img src="https://raw.githubusercontent.com/chijundeng/encelux/main/docs/atlas_infant.png" width="85%" alt="Six infant atlases on the 12-month surface"></p>
+
+Available after the import, shown on the 12-month surface. In reading order: `unc_wang6`, `unc_wang17`, `unc_wang2021`, `unc_ying18`, `unc_gene_area`, `unc_gene_thickness`.
+
+### Your own atlas
+
+```python
+bl.Atlas.from_annot(lh, rh)                          # FreeSurfer .annot or GIFTI labels
+bl.Atlas.from_volume('AAL3v1_1mm.nii.gz', names)     # label volume, projected to the cortex
+bl.Atlas.from_arrays(lh, rh)                         # one label per vertex
+```
 
 ## Region order
 
@@ -65,21 +163,15 @@ A vector is read in the atlas's own published order, left hemisphere then right 
 
 **Passing names is safer.** `lh_insula`, `L_insula`, `ctx-lh-insula` and `insula_L` are all understood. A wrong length or an unknown name raises an error instead of drawing a wrong map.
 
-| Watch out | |
+| Atlas | Watch out |
 |---|---|
 | HCP-MMP | here LH 1-180, RH 181-360. The original HCP CIFTI file is right first: use `hemi_order='RL'` |
 | Lausanne | order of the 2018 colour table, starting with `lateralorbitofrontal`; not a refinement of the `dk` order |
 | DK + subcortex | `dk83` is L cortex, L subcortex, R cortex, R subcortex, brainstem |
 
-## Atlases
-
-`dk` 68, `dk83`, `dk308`, `lausanne114/216/446/1002`, `destrieux` 148, `schaefer100`...`schaefer1000` (add `_17n` for the 17-network order), `yeo7`, `yeo17`, `hcpmmp` 360, `brainnetome` 246, `brodmann`; subcortex `aseg`, `aseg_full`, `tian_s1`...`tian_s4`, `brainnetome_sub`, `cit168`, `thalamus_hcp`, `thalamus_thomas`, `suit`; after the import `unc_wang6`, `unc_wang17`, `unc_wang2021`, `unc_ying18`, `unc_gene_area`, `unc_gene_thickness`.
-
-Your own: `Atlas.from_annot(lh, rh)`, `Atlas.from_volume('AAL3v1_1mm.nii.gz', names)`, `Atlas.from_arrays(lh, rh)`.
-
 ## Options
 
-| | |
+| Option | Values |
 |---|---|
 | `mesh` | `fsaverage`, `fsaverage6`, `fsaverage5`, `fslr32k`, `unc-1`...`unc-72`, or `(lh_file, rh_file)` |
 | `surface`, `inflate` | `white`, `mid`, `pial`, `semi`, `inflated`, `very_inflated`, `sphere`, `flat`; 0-1 blend |
@@ -93,7 +185,7 @@ Your own: `Atlas.from_annot(lh, rh)`, `Atlas.from_volume('AAL3v1_1mm.nii.gz', na
 
 The left hemisphere is on the left in the dorsal and posterior views, and on the right in the ventral and anterior views, as seen by someone facing that side. All views share one millimetre scale. `width_mm` is the printed width and each view is rendered at exactly `dpi`, so a small figure stays sharp.
 
-## How the mapping is checked
+## Accuracy
 
 `pip install -e '.[test]' && pytest` checks that:
 
@@ -106,9 +198,10 @@ The left hemisphere is on the left in the dorsal and posterior views, and on the
 
 The UNC check needs the imported atlas; the VTK and viewer checks need VTK and Chrome. They are skipped otherwise.
 
-MNI152 volumes go through Registration Fusion (RF-ANTs) instead of a plain overlay. For the Schaefer-400 volume, 83% of vertices match the surface atlas, against 75% for the overlay
+MNI152 volumes go through Registration Fusion (RF-ANTs) instead of a plain overlay. For the Schaefer-400 volume, 83% of vertices match the surface atlas, against 75% for the overlay.
 
-## Limits
+<details>
+<summary><b>Limits to know about</b></summary>
 
 - Volume-to-surface projection of a group map is approximate at sulcal scale (the 83% above). For exact work, sample each subject's own surface and pass vertex data.
 - MNI152NLin2009cAsym volumes are treated as MNI152NLin6Asym; the two differ by a few millimetres in places.
@@ -118,7 +211,10 @@ MNI152 volumes go through Registration Fusion (RF-ANTs) instead of a plain overl
 - `unc_wang6`, `unc_wang17`: the files store colour codes, not region numbers. Regions are numbered by ascending code (`native_id` in the table), which is not the numbering in the manual's figure.
 - `par_Wang300` in the V1.11 VTK files holds about 18,500 distinct values, not 300 parcels, and is left out.
 
-## Changes that can alter a figure
+</details>
+
+<details>
+<summary><b>Changes that can alter a figure</b></summary>
 
 **0.1.3**
 
@@ -140,6 +236,8 @@ MNI152 volumes go through Registration Fusion (RF-ANTs) instead of a plain overl
 **0.1.1**
 
 - In 0.1.0, `schaefer100_17n` to `schaefer1000_17n` loaded the 7-network atlas of the same size. Values given as a plain vector in the 17-network order were drawn on the wrong regions. If you used a `_17n` atlas with 0.1.0, please update and redraw those figures. All other atlases, including the 7-network Schaefer atlases, were not affected.
+
+</details>
 
 ## Citation
 
@@ -175,6 +273,9 @@ encelux was inspired by these visualization packages, and we thank their authors
 
 We also thank everyone who made the surfaces, atlases and data openly available. Please cite the ones you use.
 
+<details>
+<summary><b>References for the surfaces, atlases and data</b></summary>
+
 | Resource | Reference |
 |---|---|
 | fsaverage and FreeSurfer | Fischl et al. 1999, *Human Brain Mapping* 8:272-284 |
@@ -200,8 +301,10 @@ We also thank everyone who made the surfaces, atlases and data openly available.
 | Autism effect sizes in the figures | van Rooij et al. 2018, *American Journal of Psychiatry* 175:359-369, [doi](https://doi.org/10.1176/appi.ajp.2017.17010100) |
 | Task-fMRI example | [NeuroVault](https://neurovault.org) image 10426, distributed with [nilearn](https://nilearn.github.io) |
 
+</details>
+
 The files came from FreeSurfer, [CBIG](https://github.com/ThomasYeoLab/CBIG), [Connectome Mapper 3](https://github.com/connectomicslab/connectomemapper3), [ggsegGlasser](https://github.com/ggsegverse/ggsegGlasser), [hcp_utils](https://pypi.org/project/hcp-utils/), [subParcellation](https://github.com/RafaelRomeroGarcia/subParcellation) and the Brainnetome Center; [DATA_SOURCES.md](https://github.com/chijundeng/encelux/blob/main/DATA_SOURCES.md) lists which file each atlas uses. The seaborn colour maps are by Michael Waskom (BSD-3-Clause). encelux is built on numpy, scipy, matplotlib and nibabel.
 
 ## Data and license
 
-The MIT licence covers the code only. The bundled atlases and surfaces keep their authors' terms and must be cited; some are non-commercial or share-alike. [DATA_SOURCES.md](https://github.com/chijundeng/encelux/blob/main/DATA_SOURCES.md) lists the terms of each and [LICENSE](https://github.com/chijundeng/encelux/blob/main/LICENSE) has the texts. `bl.list_atlases()` gives the reference for each atlas. The figures here show published ENIGMA case-control effect sizes for autism and NeuroVault image 10426. The infant panel puts the same ENIGMA values on infant surfaces only to show the display; they are not infant results.
+The MIT licence covers the code only. The bundled atlases and surfaces keep their authors' terms and must be cited; some are non-commercial or share-alike. [DATA_SOURCES.md](https://github.com/chijundeng/encelux/blob/main/DATA_SOURCES.md) lists the terms of each and [LICENSE](https://github.com/chijundeng/encelux/blob/main/LICENSE) has the texts. `bl.list_atlases()` gives the reference for each atlas. The figures here show case-control effect sizes for autism, distributed with the ENIGMA Toolbox, and NeuroVault image 10426.
