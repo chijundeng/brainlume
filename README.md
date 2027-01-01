@@ -243,12 +243,12 @@ MNI152 volumes go through Registration Fusion (RF-ANTs) instead of a plain overl
 
 If you use encelux in your work, please cite the package and the version you used:
 
-> Deng, C. (2027). *encelux: visualization of regional, vertex-wise and volumetric brain data on the cortical surface and in subcortical structures* (Version 0.1.3) [Computer software]. Zenodo. https://doi.org/10.5281/zenodo.25864941
+> Deng, C. (2027). *Brain visualization with encelux* (Version 0.1.3) [Computer software]. Zenodo. https://doi.org/10.5281/zenodo.25864941
 
 ```bibtex
 @software{deng_encelux_2027,
   author  = {Deng, Chijun},
-  title   = {encelux: visualization of regional, vertex-wise and volumetric brain data on the cortical surface and in subcortical structures},
+  title   = {Brain visualization with encelux},
   year    = {2027},
   version = {0.1.3},
   publisher = {Zenodo},
@@ -280,8 +280,11 @@ We also thank everyone who made the surfaces, atlases and data openly available.
 |---|---|
 | fsaverage and FreeSurfer | Fischl et al. 1999, *Human Brain Mapping* 8:272-284 |
 | fs_LR surfaces | Van Essen et al. 2012, *Cerebral Cortex* 22:2241-2262, [doi](https://doi.org/10.1093/cercor/bhr291) |
-| UNC 4D infant surfaces | Li et al. 2015, *Medical Image Analysis* 25:22-36, [doi](https://doi.org/10.1016/j.media.2015.04.005) |
-| UNC infant parcellations | Wang et al. 2019, *PNAS*, [doi](https://doi.org/10.1073/pnas.1821523116); surface-area parcellation, [doi](https://doi.org/10.1073/pnas.2121748119) |
+| UNC 4D infant surfaces | Li et al. 2015, *Medical Image Analysis* 25:22-36, [doi](https://doi.org/10.1016/j.media.2015.04.005); Wu et al. 2019, *Human Brain Mapping* 40:3860-3880, [doi](https://doi.org/10.1002/hbm.24636) |
+| UNC infant, cortical thickness (`unc_wang6`, `unc_wang17`) | Wang et al. 2019, *PNAS* 116:15855-15860, [doi](https://doi.org/10.1073/pnas.1821523116) |
+| UNC infant, functional (`unc_wang2021`) | Wang et al. 2023, *eLife* 12:e75401, [doi](https://doi.org/10.7554/eLife.75401) |
+| UNC infant, surface area (`unc_ying18`) | Huang et al. 2022, *PNAS* 119:e2121748119, [doi](https://doi.org/10.1073/pnas.2121748119) |
+| UNC infant, genetic (`unc_gene_area`, `unc_gene_thickness`) | Huang et al. 2023, *Journal of Neuroscience* 43:6010-6020, [doi](https://doi.org/10.1523/JNEUROSCI.1841-22.2023) |
 | MNI152 to fsaverage mapping | Wu et al. 2018, *Human Brain Mapping* 39:3793-3808 |
 | Desikan-Killiany | Desikan et al. 2006, *NeuroImage* 31:968-980, [doi](https://doi.org/10.1016/j.neuroimage.2006.01.021) |
 | DK-308 | Romero-Garcia et al. 2012, *NeuroImage* 59:3522-3532, [doi](https://doi.org/10.1016/j.neuroimage.2011.10.086) |
