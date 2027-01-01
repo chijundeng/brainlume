@@ -212,3 +212,20 @@ def test_medial_temporal_regions_are_whole_and_ordered():
             assert np.bincount(k[m]).max() / m.sum() > .98, (h, r); c[r] = v[m].mean(0)
         assert c['temporalpole'][1] > c['entorhinal'][1] > c['parahippocampal'][1] > c['lingual'][1]
         assert abs(c['fusiform'][0]) > abs(c['parahippocampal'][0])
+
+
+def test_glass_medial_wall_hides_the_far_cortex():
+    """Nothing in the medial wall may depend on values: the far cortex showing through would look like subcortical data."""
+    v = np.linspace(-1, 1, 68); im = []
+    for x in (v, -v):
+        t = bl.plot_brain(x, style='glass', layout='medial', dpi=100, vmin=-1, vmax=1, boundaries=False).tiles[0]; im.append(t.rgba)
+    from scipy import ndimage as ndi
+    wall = ndi.binary_erosion(t.labels == 0, iterations=2); assert wall.sum() > 500
+    assert np.abs(im[0] - im[1])[wall].max() < 1e-9 and im[0][wall][:, 3].min() == 1
+
+
+def test_subcortex_in_cortex_has_no_invalid_pixels():
+    import warnings
+    with warnings.catch_warnings():
+        warnings.simplefilter('error', RuntimeWarning); f = bl.plot_subcortex(np.arange(len(bl.load_atlas('aseg')), dtype=float), 'aseg', cortex=True, dpi=150)
+    assert all(np.isfinite(t.rgba).all() for t in f.tiles)

@@ -168,6 +168,7 @@ def _shade_band(y0, y1, layers, t, p, n_cam, sh, st, cmap_fn, lut, border_w, ss,
         op = np.full(len(rgb), float(alpha))
         if st['shell'] is not None:
             z = np.clip(N[:, 2], 0, 1); fres = st['shell'] + (1 - st['shell']) * (1 - z) ** 2.2; op = np.where(blank, fres * (.9 if not far else .5), np.where(far, .55, .97)) * alpha
+            if st['wall_solid'] and not far: op = np.where(blank & wall, alpha, op)
         op = np.where(blank, op, op * np.where(a > 0, a, 1)); img = np.zeros((y1 - y0, w, 4))
         img[m, :3] = rgb; img[m, 3] = op
         if LB is not None:

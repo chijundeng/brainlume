@@ -79,7 +79,7 @@ Your own: `Atlas.from_annot(lh, rh)`, `Atlas.from_volume('AAL3v1_1mm.nii.gz', na
 |---|---|
 | `mesh` | `fsaverage`, `fsaverage6`, `fsaverage5`, `fslr32k`, `unc-1`...`unc-72`, or `(lh_file, rh_file)` |
 | `surface`, `inflate` | `white`, `mid`, `pial`, `semi`, `inflated`, `very_inflated`, `sphere`, `flat`; 0-1 blend |
-| `style`, `style_kw` | `studio`, `matte`, `blender`, `glass`, `holo`, `midnight` (rendered); `flat`, `ink`, `blueprint` (vector). `style_kw=dict(ao=.8, rim=.4, key_dir=(-.5, .6, .6), soft_shadow=.6, ground=0)` changes the lighting |
+| `style`, `style_kw` | `studio`, `matte`, `blender`, `glass`, `holo`, `midnight` (rendered); `flat`, `ink`, `blueprint` (vector). `style_kw=dict(ao=.8, rim=.4, key_dir=(-.5, .6, .6), soft_shadow=.6, ground=0)` changes the lighting. In `glass`, regions without a value are see-through and the medial wall is solid; `style_kw=dict(wall_solid=False)` makes the wall see-through too, which shows the lateral cortex through it, not the subcortex |
 | `layout` | `grid`, `row`, `column`, `lateral`, `medial`, `dorsal`, `ventral`, `full`, `all`, or `[['L-lateral', 'both-dorsal'], [('R', (60, 20))]]` with (azimuth, elevation) |
 | colour | `cmap`: any matplotlib or seaborn name (`vlag`, `rocket_r`, `RdBu_r`), a list of colours, or a seaborn code such as `'ch:s=.25'`; `vmin`, `vmax`, `center`, `symmetric`, `robust`, `norm`, `threshold`, `colors`, `shading` (0 = exact colours, 1 = full light), `nan_color`, `wall_color` |
 | borders | `boundaries`, `boundary_width` (pt), `boundary_color`, `boundary_alpha`; `opacity` for transparency |

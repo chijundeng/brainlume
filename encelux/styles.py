@@ -7,7 +7,7 @@ BASE = dict(
     vector=False, background='white', ink='#262626', surface='#E9E7E4', wall='#DEDCD9', nan='#C9CBCF',
     ambient=.62, key=.50, key_dir=(-.35, .55, .76), wrap=.35, ao=.62, ao_gamma=1.15, tint=(0, 0, 0),
     spec=.10, gloss=30, coat=0., rim=0., rim_color=(1, 1, 1), rim_power=3., soft_shadow=0., sss=0.,
-    sulc=.22, outline=.0, outline_color='#262626', border=.5, border_color='#FFFFFF', border_alpha=.85, glow=0., shell=None,
+    sulc=.22, outline=.0, outline_color='#262626', border=.5, border_color='#FFFFFF', border_alpha=.85, glow=0., shell=None, wall_solid=True,
     contrast=1., saturation=1., ground=0., relief=0., lines=False, filmic=0., unlit=False, shading=1.,
     data_sulc=.25, smooth_spec=.25, smooth_ao=.35)
 
@@ -19,8 +19,8 @@ STYLES = {
     'blender': dict(background='#F3F2F0', ambient=.44, key=.78, key_dir=(-.50, .62, .60), wrap=.18, ao=.92, ao_gamma=1.35, spec=.16, gloss=18,
                     coat=.34, soft_shadow=.62, sss=.55, rim=.22, rim_color=(.86, .93, 1), rim_power=2.6, ground=.42, filmic=.5, border_color='#FFFFFF',
                     border_alpha=.55, sulc=.18, surface='#EDE8E3', saturation=1.08),
-    # translucent shell with saturated data
-    'glass': dict(background='#FFFFFF', surface='#CFE0EC', nan='#CFE0EC', wall='#C3D6E4', ambient=.66, key=.42, spec=.35, gloss=60, coat=.35, rim=.40,
+    # translucent shell with saturated data; the medial wall stays solid, or the far side of the cortex would show where the subcortex is
+    'glass': dict(background='#FFFFFF', surface='#E3E5E8', nan='#DADDE1', wall='#DEDCD9', ambient=.66, key=.42, spec=.35, gloss=60, coat=.35, rim=.40,
                   rim_color=(.55, .78, 1), rim_power=2.2, ao=.5, shell=.30, border_color='#FFFFFF', border_alpha=.7),
     # dark hologram: light comes from the data and the rim
     'holo': dict(background='#070B14', ink='#D6E2F0', surface='#16263C', nan='#14233A', wall='#101C2E', ambient=.52, key=.34, spec=.25, gloss=40, coat=.2, rim=.95,

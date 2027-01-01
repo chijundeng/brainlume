@@ -339,7 +339,7 @@ def _with_shell(t, px, st, cmap_fn, lut, bw, ss, shell_alpha, opacity, hl):
     from .raster import rasterize
     p = t.parts; H, W = L.shape; from .render import merge
     q = merge(p); g = rasterize(q.v @ t.M.T, q.f, W, H, px, (t.lo + t.hi) / 2); z = np.ones((H, W)); z[g.mask] = np.clip(g.interp(q.n @ t.M.T)[:, 2], 0, 1)
-    a = sh[..., 3] * (shell_alpha + (.62 - shell_alpha) * (1 - ndi.gaussian_filter(z, .25 * px)) ** 1.8); a = np.clip(a, 0, 1)
+    a = sh[..., 3] * (shell_alpha + (.62 - shell_alpha) * np.clip(1 - ndi.gaussian_filter(z, .25 * px), 0, 1) ** 1.8); a = np.clip(a, 0, 1)
     dark = sum(to_rgb(st['background'])) < 1.5; ink = np.array(st['rim_color'] if st['rim'] > .5 else (.70, .78, .88)) if dark else np.array([.55, .60, .67]); col = ink * (.55 + .45 * np.clip(sh[..., :3].mean(-1, keepdims=True) * 2.5, 0, 1)) if dark else .35 * sh[..., :3] + .65 * ink
     front = a * .30; ia = inner[..., 3]; base_a = ia + a * (1 - ia); rgb = (inner[..., :3] * ia[..., None] + col * (a * (1 - ia))[..., None]) / np.maximum(base_a, 1e-9)[..., None]
     out_a = front + base_a * (1 - front); rgb = (col * front[..., None] + rgb * (base_a * (1 - front))[..., None]) / np.maximum(out_a, 1e-9)[..., None]
