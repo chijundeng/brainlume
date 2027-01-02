@@ -6,6 +6,7 @@
 <a href="https://pypi.org/project/encelux/"><img src="https://img.shields.io/pypi/v/encelux?color=2F6694&label=PyPI" alt="PyPI version"></a>
 <img src="https://img.shields.io/badge/Python-3.9%2B-2F6694" alt="Python 3.9 or later">
 <a href="https://github.com/chijundeng/encelux/blob/main/LICENSE"><img src="https://img.shields.io/badge/code-MIT-2F6694" alt="Code licence: MIT"></a>
+<a href="https://doi.org/10.5281/zenodo.25864941"><img src="https://img.shields.io/badge/DOI-10.5281%2Fzenodo.25864941-2F6694" alt="DOI 10.5281/zenodo.25864941"></a>
 </p>
 
 <p align="center"><img src="https://raw.githubusercontent.com/chijundeng/encelux/main/docs/banner.png" width="100%" alt="Region values, an atlas, subcortical structures inside the cortex, and a functional MRI map"></p>
@@ -242,17 +243,21 @@ MNI152 volumes go through Registration Fusion (RF-ANTs) instead of a plain overl
 
 If you use encelux in your work, please cite the package and the version you used:
 
-> Deng, C. (2027). *Brain visualization with encelux* (Version 0.2.0) [Computer software]. https://github.com/chijundeng/encelux
+> Deng, C. (2027). *Brain visualization with encelux* (Version 0.2.1) [Computer software]. Zenodo. https://doi.org/10.5281/zenodo.25864941
 
 ```bibtex
 @software{deng_encelux_2027,
   author  = {Deng, Chijun},
   title   = {Brain visualization with encelux},
   year    = {2027},
-  version = {0.2.0},
+  version = {0.2.1},
+  publisher = {Zenodo},
+  doi     = {10.5281/zenodo.25864941},
   url     = {https://github.com/chijundeng/encelux}
 }
 ```
+
+This DOI stands for all versions and always leads to the newest one; each version also has its own DOI on that page.
 
 Please also cite the atlases, surfaces and mapping methods behind your figure. They are listed below, and `ex.list_atlases()` prints the reference for each atlas.
 
