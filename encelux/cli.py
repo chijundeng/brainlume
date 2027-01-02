@@ -52,15 +52,15 @@ def main(argv=None):
         q.add_argument('--label', dest='cbar_label'); q.add_argument('--title'); q.add_argument('--width', dest='width_mm', type=float, default=89.); q.add_argument('--dpi', type=int, default=600); q.add_argument('--no-boundaries', dest='boundaries', action='store_false')
         if c == 'plot': q.add_argument('--mesh', default='fsaverage'); q.add_argument('--surface'); q.add_argument('--inflate', type=float, default=0.); q.add_argument('--hemi-order', default='LR')
         else: q.add_argument('--cortex', action='store_true')
-    a = vars(p.parse_args(argv)); c = a.pop('cmd'); import encelux as bl
+    a = vars(p.parse_args(argv)); c = a.pop('cmd'); import encelux as ex
     if c == 'atlases':
-        for n, k, d, r in bl.list_atlases(): print(f'{n:20s}{k:5d}  {d}  [{r}]')
+        for n, k, d, r in ex.list_atlases(): print(f'{n:20s}{k:5d}  {d}  [{r}]')
     elif c == 'order':
-        A = bl.load_atlas(a['atlas'])
+        A = ex.load_atlas(a['atlas'])
         for i, n in enumerate(A.names, 1): print(i, n, sep='\t')
-    elif c == 'import-unc': bl.import_unc(a['folder'], a['ages'])
+    elif c == 'import-unc': ex.import_unc(a['folder'], a['ages'])
     else:
-        v = read_values(a.pop('values'), a.pop('column'), a.pop('name_column')); out = a.pop('output'); f = (bl.plot_brain if c == 'plot' else bl.plot_subcortex)(v, a.pop('atlas'), **a)
+        v = read_values(a.pop('values'), a.pop('column'), a.pop('name_column')); out = a.pop('output'); f = (ex.plot_brain if c == 'plot' else ex.plot_subcortex)(v, a.pop('atlas'), **a)
         for x in out: print(f.save(x))
 
 

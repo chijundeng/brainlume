@@ -6,7 +6,7 @@ import csv
 import sys
 from pathlib import Path
 
-import encelux as bl
+import encelux as ex
 
 E, O = Path(sys.argv[1]), Path(sys.argv[2])
 rows = lambda f: list(csv.DictReader(open(E / f)))
@@ -15,8 +15,8 @@ nm = dict(accumb='accumbens', amyg='amygdala', caud='caudate', hippo='hippocampu
 sub = {f"{r['Structure'][0]}_{nm[r['Structure'][1:]]}": float(r['d_icv']) for r in rows('asd_meta-analysis_case-controls_SubVol.csv') if r['Structure'][1:] in nm}
 src = 'Data: ENIGMA autism meta-analysis (van Rooij et al. 2018), distributed with the ENIGMA Toolbox.'
 kw = dict(symmetric=True, cbar_label="Cohen's d")
-for s in bl.STYLES: bl.plot_brain(d, 'dk', style=s, **kw).save(O / f'style_{s}.png', caption=f'Case-control differences in cortical thickness in autism, style "{s}". {src}')
-f = bl.plot_brain(d, 'dk', style='flat', pvalues=q, sig_style='outline+star', layout='full', width_mm=120, **kw)
+for s in ex.STYLES: ex.plot_brain(d, 'dk', style=s, **kw).save(O / f'style_{s}.png', caption=f'Case-control differences in cortical thickness in autism, style "{s}". {src}')
+f = ex.plot_brain(d, 'dk', style='flat', pvalues=q, sig_style='outline+star', layout='full', width_mm=120, **kw)
 for e in ('svg', 'pdf', 'png'): f.save(O / f'autism_flat.{e}', caption=f'Case-control differences in cortical thickness in autism. Black outline and star: FDR-corrected P < 0.05. {src}')
-bl.plot_subcortex(sub, 'aseg', cortex=True, layout='full', width_mm=120, **kw).save(O / 'autism_subcortex.png', caption=f'Case-control differences in subcortical volume in autism. {src}')
-bl.plot_interactive(d, 'dk', title='Autism, cortical thickness (ENIGMA)', **kw).save(O / 'autism_interactive.html')
+ex.plot_subcortex(sub, 'aseg', cortex=True, layout='full', width_mm=120, **kw).save(O / 'autism_subcortex.png', caption=f'Case-control differences in subcortical volume in autism. {src}')
+ex.plot_interactive(d, 'dk', title='Autism, cortical thickness (ENIGMA)', **kw).save(O / 'autism_interactive.html')

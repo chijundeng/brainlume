@@ -54,9 +54,9 @@ For the latest development version: `pip install git+https://github.com/chijunde
 ## Quick start
 
 ```python
-import encelux as bl
+import encelux as ex
 
-f = bl.plot_brain(d, 'dk', symmetric=True, cbar_label="Cohen's d")   # 68 values or a dict of names
+f = ex.plot_brain(d, 'dk', symmetric=True, cbar_label="Cohen's d")   # 68 values or a dict of names
 f.save('fig.png')                                                    # also writes fig_data.csv
 f.save('fig.svg')
 f.save('fig.html')
@@ -65,12 +65,12 @@ f.save('fig.html')
 More examples:
 
 ```python
-bl.plot_brain(x, 'schaefer400', style='blender', layout='full', width_mm=179)
-bl.plot_brain('zmap.nii.gz', 'dk', surface='inflated', threshold=3)       # MNI152 volume
-bl.plot_brain(x, 'hcpmmp', style='flat', width_mm=89).save('fig.svg')     # every region is one named path
-bl.plot_brain(x, 'dk', mesh='unc-12')                                     # 12-month infant surface
-bl.plot_subcortex(v, 'tian_s2', cortex=True, layout='full')
-bl.plot_many([dict(values=x, mesh=f'unc-{a}', title=f'{a} mo') for a in (1, 12, 72)], atlas='dk')
+ex.plot_brain(x, 'schaefer400', style='blender', layout='full', width_mm=179)
+ex.plot_brain('zmap.nii.gz', 'dk', surface='inflated', threshold=3)       # MNI152 volume
+ex.plot_brain(x, 'hcpmmp', style='flat', width_mm=89).save('fig.svg')     # every region is one named path
+ex.plot_brain(x, 'dk', mesh='unc-12')                                     # 12-month infant surface
+ex.plot_subcortex(v, 'tian_s2', cortex=True, layout='full')
+ex.plot_many([dict(values=x, mesh=f'unc-{a}', title=f'{a} mo') for a in (1, 12, 72)], atlas='dk')
 ```
 
 From the shell, with a CSV of `region,value`:
@@ -108,7 +108,7 @@ Surfaces at 1, 12 and 72 months, at their true relative size. The values are the
 
 ## Atlases
 
-The number is the count of regions in both hemispheres. Colours only tell regions apart. `encelux atlases` lists them all, and `bl.load_atlas('dk').to_frame()` shows the regions of one.
+The number is the count of regions in both hemispheres. Colours only tell regions apart. `encelux atlases` lists them all, and `ex.load_atlas('dk').to_frame()` shows the regions of one.
 
 ### Cortex
 
@@ -152,14 +152,14 @@ Available after the import, shown on the 12-month surface. In reading order: `un
 ### Your own atlas
 
 ```python
-bl.Atlas.from_annot(lh, rh)                          # FreeSurfer .annot or GIFTI labels
-bl.Atlas.from_volume('AAL3v1_1mm.nii.gz', names)     # label volume, projected to the cortex
-bl.Atlas.from_arrays(lh, rh)                         # one label per vertex
+ex.Atlas.from_annot(lh, rh)                          # FreeSurfer .annot or GIFTI labels
+ex.Atlas.from_volume('AAL3v1_1mm.nii.gz', names)     # label volume, projected to the cortex
+ex.Atlas.from_arrays(lh, rh)                         # one label per vertex
 ```
 
 ## Region order
 
-A vector is read in the atlas's own published order, left hemisphere then right (Brainnetome: ids 1-246). `bl.load_atlas('dk').to_frame()` or `encelux order dk` prints it.
+A vector is read in the atlas's own published order, left hemisphere then right (Brainnetome: ids 1-246). `ex.load_atlas('dk').to_frame()` or `encelux order dk` prints it.
 
 **Passing names is safer.** `lh_insula`, `L_insula`, `ctx-lh-insula` and `insula_L` are all understood. A wrong length or an unknown name raises an error instead of drawing a wrong map.
 
@@ -243,14 +243,14 @@ MNI152 volumes go through Registration Fusion (RF-ANTs) instead of a plain overl
 
 If you use encelux in your work, please cite the package and the version you used:
 
-> Deng, C. (2027). *Brain visualization with encelux* (Version 0.1.3) [Computer software]. Zenodo. https://doi.org/10.5281/zenodo.25864941
+> Deng, C. (2027). *Brain visualization with encelux* (Version 0.2.0) [Computer software]. Zenodo. https://doi.org/10.5281/zenodo.25864941
 
 ```bibtex
 @software{deng_encelux_2027,
   author  = {Deng, Chijun},
   title   = {Brain visualization with encelux},
   year    = {2027},
-  version = {0.1.3},
+  version = {0.2.0},
   publisher = {Zenodo},
   doi     = {10.5281/zenodo.25864941},
   url     = {https://github.com/chijundeng/encelux}
@@ -259,7 +259,7 @@ If you use encelux in your work, please cite the package and the version you use
 
 This DOI stands for all versions and always leads to the newest one; each version also has its own DOI on that page.
 
-Please also cite the atlases, surfaces and mapping methods behind your figure. They are listed below, and `bl.list_atlases()` prints the reference for each atlas.
+Please also cite the atlases, surfaces and mapping methods behind your figure. They are listed below, and `ex.list_atlases()` prints the reference for each atlas.
 
 ## Acknowledgements
 
@@ -310,6 +310,6 @@ The files came from FreeSurfer, [CBIG](https://github.com/ThomasYeoLab/CBIG), [C
 
 ## Data and license
 
-The MIT licence covers the code only. The bundled atlases and surfaces keep their authors' terms and must be cited; some are non-commercial or share-alike. [DATA_SOURCES.md](https://github.com/chijundeng/encelux/blob/main/DATA_SOURCES.md) lists the terms of each and [LICENSE](https://github.com/chijundeng/encelux/blob/main/LICENSE) has the texts. `bl.list_atlases()` gives the reference for each atlas. The figures here show case-control effect sizes for autism, distributed with the ENIGMA Toolbox, and NeuroVault image 10426.
+The MIT licence covers the code only. The bundled atlases and surfaces keep their authors' terms and must be cited; some are non-commercial or share-alike. [DATA_SOURCES.md](https://github.com/chijundeng/encelux/blob/main/DATA_SOURCES.md) lists the terms of each and [LICENSE](https://github.com/chijundeng/encelux/blob/main/LICENSE) has the texts. `ex.list_atlases()` gives the reference for each atlas. The figures here show case-control effect sizes for autism, distributed with the ENIGMA Toolbox, and NeuroVault image 10426.
 
 encelux is an independent, open-source research project and is not affiliated with any company.
