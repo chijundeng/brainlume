@@ -311,3 +311,5 @@ The files came from FreeSurfer, [CBIG](https://github.com/ThomasYeoLab/CBIG), [C
 ## Data and license
 
 The MIT licence covers the code only. The bundled atlases and surfaces keep their authors' terms and must be cited; some are non-commercial or share-alike. [DATA_SOURCES.md](https://github.com/chijundeng/encelux/blob/main/DATA_SOURCES.md) lists the terms of each and [LICENSE](https://github.com/chijundeng/encelux/blob/main/LICENSE) has the texts. `bl.list_atlases()` gives the reference for each atlas. The figures here show case-control effect sizes for autism, distributed with the ENIGMA Toolbox, and NeuroVault image 10426.
+
+encelux is an independent, open-source research project and is not affiliated with any company.
