@@ -5,7 +5,6 @@ title: "Brain visualization with encelux"
 abstract: "A Python package for visualizing regional, vertex-wise and volumetric (NIfTI) brain data on the cortical surface and in subcortical structures, with static figures for publication and interactive HTML output. The MIT licence covers the code only; the bundled atlases and surfaces keep their authors' terms (some non-commercial or share-alike), listed in DATA_SOURCES.md."
 version: 0.2.0
 date-released: 2027-01-03
-doi: 10.5281/zenodo.25864941
 authors:
   - family-names: Deng
     given-names: Chijun
