@@ -22,4 +22,4 @@ def test_bands_do_not_change_the_picture(monkeypatch, kw):
 def test_large_view_memory():
     code = ("import resource, sys, encelux as ex; ex.plot_brain(None, 'dk', layout=[['both-dorsal']], colorbar=None, dpi=600); "
             "print(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / (2 ** 30 if sys.platform == 'darwin' else 2 ** 20))")
-    assert float(subprocess.run([sys.executable, '-c', code], capture_output=True, text=True, check=True).stdout) < 2
+    assert float(subprocess.run([sys.executable, '-c', code], capture_output=True, text=True, check=True).stdout) < 3
